@@ -19,9 +19,7 @@ const MatrixInputlist = ({ value: propValue = [], limit, setValue }) => {
   }, [propValue]);
 
   const handleChange = () => {
-    const val = inputValueRefs.current
-      .map((input) => input?.value)
-      .filter((v) => v);
+    const val = inputValueRefs.current.map((input) => input?.value).filter((v) => v);
 
     if (setValue) setValue(val);
 
@@ -31,7 +29,7 @@ const MatrixInputlist = ({ value: propValue = [], limit, setValue }) => {
   const inputKeyField = (item, index) => (
     <input
       key={`key-${index}`}
-      className="form-control"
+      className="form-control border-stone-200"
       value={item}
       onChange={() => {}}
       type="text"
@@ -42,7 +40,7 @@ const MatrixInputlist = ({ value: propValue = [], limit, setValue }) => {
     <input
       key={`value-${index}`}
       ref={(el) => (inputValueRefs.current[index] = el)}
-      className="form-control"
+      className="form-control border-stone-200"
       value={item}
       onChange={handleChange}
       type="text"

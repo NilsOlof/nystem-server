@@ -17,8 +17,7 @@ const ReferenceView = ({ model, view, value = [], path }) => {
     />
   );
 
-  if (model.wrapper)
-    return <InputWrapper model={model}>{value.map(option)}</InputWrapper>;
+  if (model.wrapper) return <InputWrapper model={model}>{value.map(option)}</InputWrapper>;
 
   return <Wrapper className={className}>{value.map(option)}</Wrapper>;
 };

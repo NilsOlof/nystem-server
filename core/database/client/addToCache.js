@@ -9,16 +9,11 @@ export default (app) => {
       });
     }
 
-    if (item.type === "group")
-      item.item.forEach((item) => addToCache(item, value[item.id], addMedia));
+    if (item.type === "group") item.item.forEach((item) => addToCache(item, value[item.id], addMedia));
 
     if (item.type === "multigroup") {
       const val = value[item.id] || [];
-      val.forEach((itemval, index) =>
-        item.item.forEach((item) =>
-          addToCache(item, val[index][item.id], addMedia),
-        ),
-      );
+      val.forEach((itemval, index) => item.item.forEach((item) => addToCache(item, val[index][item.id], addMedia)));
     }
   };
 

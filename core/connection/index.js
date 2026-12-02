@@ -180,11 +180,9 @@ export default async (app) => {
         break; // Stop processing further frames
       } else if (opcode === 0x9) {
         // Ping Frame
-        console.log("Received Ping frame. Sending Pong.");
         sendFrame(payloadData, 0xa, false); // Respond with Pong
       } else if (opcode === 0xa) {
         // Pong Frame
-        console.log("Received Pong frame.");
       } else {
         // Unknown opcode (non-control)
         console.warn(`Unknown opcode: ${opcode}. Sending protocol error.`);
@@ -365,15 +363,26 @@ export default async (app) => {
               return;
             }
 
-            let query;
+            let message;
             try {
-              query = app.connection.fromClient(JSON.parse(output), requestId);
+              message = JSON.parse(output);
             } catch (e) {
               const part = output.substring(0, 50);
               console.log(`Unparsed: ${output.length} ${part}`);
               return;
             }
-            if (!query) return;
+            const query = app.connection.fromClient(message, requestId);
+            if (!query) {
+              if (message?.callbackClient)
+                send(
+                  JSON.stringify({
+                    callbackClient: message.callbackClient,
+                    type: message.type,
+                    error: "Invalid event",
+                  }),
+                );
+              return;
+            }
             const result = await app.connection.event(query.type, query);
             if (["login", "logout"].includes(query.type)) {
               const { session } = await app.session.add({ id: requestId });
@@ -389,7 +398,7 @@ export default async (app) => {
         if (connectionState.shouldClose) socket.end();
       });
 
-      app.connection.event("connect", { id: requestId });
+      app.connection.event("connect", { id: requestId, req });
 
       socket.on("abort", () => {
         app.file.event("load", { id, request: { abort: true } });

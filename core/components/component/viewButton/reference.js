@@ -9,13 +9,7 @@ const ViewButtonReference = ({ model, view, path }) => {
     return (
       <Wrapper
         className={className}
-        onClick={() =>
-          callView.event("reference", {
-            event,
-            value: view.value,
-            viewId: view.id,
-          })
-        }
+        onClick={() => callView.event("reference", { event, value: view.value, viewId: view.id })}
       >
         <ContentTypeRender path={path} items={item} />
       </Wrapper>
@@ -23,13 +17,7 @@ const ViewButtonReference = ({ model, view, path }) => {
 
   return (
     <Button
-      onClick={() =>
-        callView.event("reference", {
-          event,
-          value: view.value,
-          viewId: view.id,
-        })
-      }
+      onClick={() => callView.event("reference", { event, value: view.value, viewId: view.id })}
       className={className}
       type={model.btnType}
       size={model.btnSize}

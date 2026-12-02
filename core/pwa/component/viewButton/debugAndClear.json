@@ -1,10 +1,6 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
     {
       "id": "viewActionType",
       "text": "View/action type",
@@ -13,11 +9,6 @@
       "limit": 1,
       "inline": true
     },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

@@ -9,24 +9,25 @@ const formatBytes = (a, b = 2) => {
 };
 
 export default (app) => {
+  let exiting;
+  const exit = () => (exiting ??= app.event("exit"));
+
   process.stdin.resume();
   process.stdin.on("data", async (data) => {
     if (data.toString() !== "exit") return;
-    app.event("exit");
+    exit();
   });
 
   app.on("exit", -10000, async () => {
-    updateData();
-    console.log(`Process exit, ${prg}`);
     await app.delay(1000);
-    process.exitCode = 0;
-    process.kill(process.pid, "SIGINT");
+    exitRouter();
   });
 
-  process.on("unhandledRejection", ({ stack, message }) => {
-    stack = stack || message || "Unknown error";
+  process.on("unhandledRejection", (reason) => {
+    const { name, message } = reason instanceof Error ? reason : {};
+    const stack = reason?.stack || message || String(reason ?? "Unknown error");
     console.log(`💥 Rejection ${stack.toString().replace(/\n/g, "")}`);
-    app.event("unhandledRejection", { stack, message });
+    app.event("unhandledRejection", { name: name || typeof reason, stack, message: message || stack });
   });
 
   let prg = "";
@@ -39,12 +40,13 @@ export default (app) => {
   setInterval(updateData, 60000);
   updateData();
 
-  function exitRouter(options, exitCode) {
-    process.exit(0);
+  function exitRouter() {
+    updateData();
+    process.stdout.write(`Process exit ${new Date().toLocaleString("sv-SE")}, ${prg}\n`, () => process.exit(0));
   }
 
-  const ev = [`SIGINT`, `SIGUSR1`, `SIGUSR2`, `SIGTERM`];
-  ev.forEach((eventType) => process.on(eventType, exitRouter));
+  [`SIGINT`, `SIGTERM`].forEach((eventType) => process.on(eventType, exit));
+  [`SIGUSR1`, `SIGUSR2`].forEach((eventType) => process.on(eventType, exitRouter));
 
   process.on(`uncaughtException`, (e) => {
     console.log(`💥 Exception ${e.stack.toString().replace(/\n/g, "")}`);
@@ -60,7 +62,7 @@ export default (app) => {
       if (exitservertoken && exitservertoken !== query.value.name) return;
 
       console.log("Exitserver event");
-      app.event("exit");
+      exit();
     });
   });
 };

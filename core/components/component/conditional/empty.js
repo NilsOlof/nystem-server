@@ -2,7 +2,7 @@ import { Wrapper, ContentTypeRender } from "nystem-components";
 
 const isset = (val) => !!val && !(val instanceof Array && val.length === 0);
 const isSetRecursive = (value) => {
-  if (typeof value === "object")
+  if (value && typeof value === "object")
     return Object.values(value)
       .map((value) => isSetRecursive(value))
       .filter((val) => val).length;

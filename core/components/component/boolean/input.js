@@ -16,11 +16,11 @@ const BooleanInput = ({ model, setValue, value, view, render }) => {
     return (
       <Button
         type={value ? "primary" : "secondary"}
-        className={model.className}
+        className={[!model.noWrapper && !model.nolabel && "sm:ml-44", model.className]}
         onClick={handleChangeButton}
         size="xs"
       >
-        {model.text}
+        {app.t(model.text)}
       </Button>
     );
 
@@ -29,7 +29,7 @@ const BooleanInput = ({ model, setValue, value, view, render }) => {
       <Input
         id={id}
         className={model.classNameInput}
-        placeholder={model.text}
+        placeholder={app.t(model.text)}
         checked={value || false}
         onChange={() => setValue(!value)}
         disabled={model.disabled}

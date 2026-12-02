@@ -18,11 +18,7 @@ const MultilinetextInput = ({ model, value, setValue, view }) => {
     <InputWrapper model={model} error={error}>
       {value.map((value, index) => (
         <div key={index}>
-          <Input
-            className="textInputDefault"
-            value={value}
-            onChange={(value) => onChange(value, index)}
-          />
+          <Input className="textInputDefault" value={value} onChange={(value) => onChange(value, index)} />
         </div>
       ))}
     </InputWrapper>

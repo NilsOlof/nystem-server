@@ -10,9 +10,7 @@ const SessionView = ({ view }) => {
       if (!session) session = {};
 
       if (!fields || !fields.length) view.setValue(false, session);
-      else
-        for (let i = 0; i < fields.length; i++)
-          view.setValue(fields[i], session[fields[i]]);
+      else for (let i = 0; i < fields.length; i++) view.setValue(fields[i], session[fields[i]]);
     };
 
     app.on("login", sessionChange);

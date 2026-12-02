@@ -6,11 +6,9 @@ const ConnectionConnectedCount = ({ model }) => {
   const [count, setCount] = useState(false);
 
   useEffect(() => {
-    app.connection
-      .event("emit", { type: "count" })
-      .then(({ connectedCount }) => {
-        setCount(connectedCount);
-      });
+    app.connection.event("emit", { type: "count" }).then(({ connectedCount }) => {
+      setCount(connectedCount);
+    });
   }, []);
 
   if (!count) return null;

@@ -1,40 +1,15 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "href",
-      "text": "Href",
-      "type": "text"
-    },
-    {
-      "id": "match",
-      "text": "Active on match",
-      "type": "text"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "href", "text": "Href", "type": "text" },
+    { "id": "match", "text": "Active on match", "type": "text" },
     {
       "type": "switchButtons",
       "item": [
-        {
-          "type": "boolean",
-          "id": "exact",
-          "text": "Exact"
-        },
-        {
-          "type": "boolean",
-          "id": "addSearch",
-          "text": "Add search"
-        }
+        { "type": "boolean", "id": "exact", "text": "Exact" },
+        { "type": "boolean", "id": "addSearch", "text": "Add search" }
       ]
     },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

@@ -1,16 +1,19 @@
+import { spawn } from "node:child_process";
+import { platform } from "node:os";
+
 import * as http from "node:http";
 
 const devStartingIfno = `
 <!doctype html>
 <html lang="en">
   <head>
+    <style>
+      html { background: {background_color}; color: #eee; }
+    </style>
     <script>
-      const check = () =>
-        fetch(window.location.href, { cache: "no-store" }).then(
-          (response) => (response.ok ? window.location.reload() : setTimeout(check, 200)),
-          () => setTimeout(check, 200),
-        );
-      check();
+      setTimeout(() => {
+        window.location.reload();
+      }, 2000);
     </script>
     </head>
   <body><h1>Dev environment starting...</h1></body>
@@ -34,10 +37,17 @@ export default async (app) => {
     if (app.fs.existsSync(`${app.__dirname}/web`)) {
       await app.writeFileChanged(
         `${app.__dirname}/web/vite.config.js`,
-        (await app.readFile(`${app.__dirname}/core/file/vite.config.js`)).replace(/99999999/g, port),
+        (await app.fs.readFile(`${app.__dirname}/core/file/vite.config.js`, "utf8")).replace(
+          '(readJson(new URL("../data/host.json", import.meta.url), {}).port || 8061) + 5000',
+          String(port),
+        ),
       );
-      await app.require("./htmlFolder");
+      await app.writeFileChanged(
+        `${app.__dirname}/web/vite.nystem.js`,
+        app.fs.readFile(`${app.__dirname}/core/file/vite.js`, "utf8"),
+      );
       await app.require("./manifest");
+      await app.require("./htmlFolder");
     }
 
     app.file.on("get", -1000, async (query) => {
@@ -98,7 +108,7 @@ export default async (app) => {
         app.file.event("response", {
           id,
           type,
-          data: devStartingIfno,
+          data: devStartingIfno.replace("{background_color}", app.manifest?.background_color || "#ffffff"),
           statusMessage: "OK",
           statusCode: 404,
           closed: true,
@@ -125,9 +135,6 @@ export default async (app) => {
       return;
     }
 
-    const { spawn } = await import("node:child_process");
-    const { platform } = await import("node:os");
-
     const isWin = platform() === "win32";
     const cmux = "/Applications/cmux.app/Contents/Resources/bin/cmux";
     const useCmux = platform() === "darwin" && process.env.CMUX_SOCKET_PATH && app.fs.existsSync(cmux);
@@ -137,7 +144,8 @@ export default async (app) => {
       ? ["start"]
       : useCmux
         ? [
-            "new-workspace",
+            "workspace",
+            "create",
             "--name",
             `Client - ${app.settings.client.name}`,
             "--cwd",

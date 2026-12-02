@@ -21,11 +21,7 @@ const ConnectionView = ({ model = {}, offline, className, path, children }) => {
 
   if ((connected && offline) || (!connected && !offline)) return null;
 
-  return (
-    <Wrapper className={className}>
-      {children || <ContentTypeRender path={path} items={model.item} />}
-    </Wrapper>
-  );
+  return <Wrapper className={className}>{children || <ContentTypeRender path={path} items={model.item} />}</Wrapper>;
 };
 
 export default ConnectionView;

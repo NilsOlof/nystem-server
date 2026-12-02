@@ -17,8 +17,7 @@ const ReferenceExposedFieldSearch = ({ model, view }) => {
       onSearch={(item) => {
         if (item.searchTotal === item.total) {
           if (value !== undefined) setValue(undefined);
-        } else if (item.searchTotal === 0)
-          setValue("y57d288fe62d49c292370e1ebe175db2");
+        } else if (item.searchTotal === 0) setValue("y57d288fe62d49c292370e1ebe175db2");
         else setValue(item.data.map((item) => item._id).join("|"));
       }}
     />

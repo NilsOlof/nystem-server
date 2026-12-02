@@ -8,8 +8,7 @@ const BootstrapPanelOpenByValue = ({ model, view, path }) => {
     const value = view.getValue(path);
 
     if (model.keyCount || model.keyCount === 0) {
-      let setExpanded =
-        Object.keys(view.getValue(path)).length > model.keyCount;
+      let setExpanded = Object.keys(view.getValue(path)).length > model.keyCount;
       if (model.invert) setExpanded = !setExpanded;
 
       if (setExpanded && !expanded) toggleExpand(setExpanded);

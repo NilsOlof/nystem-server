@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 
+const inputClassName =
+  "mb-auto appearance-none block bg-grey-lighter text-grey-darker border border-stone-200 rounded py-1 px-3 shadow-sm";
+
 const byType = {
-  text: "appearance-none block bg-grey-lighter text-grey-darker border border-grey-lighter rounded py-1 px-3 shadow-sm",
-  password:
-    "appearance-none block bg-grey-lighter text-grey-darker border border-grey-lighter rounded py-1 px-3 shadow-sm",
-  checkbox: "m-4",
+  text: inputClassName,
+  password: inputClassName,
+  search: inputClassName,
+  email: inputClassName,
+  number: inputClassName,
+  textarea: inputClassName,
+  date: inputClassName,
+  "datetime-local": inputClassName,
+  time: inputClassName,
+  checkbox: "block h-4 w-4 mt-2",
 };
 
 const Input = ({ type, value, ref: parentRef, ...props }) => {
@@ -36,8 +45,7 @@ const Input = ({ type, value, ref: parentRef, ...props }) => {
       : className;
 
   type = type || "text";
-  if (!className && ["text", "password"].includes(type))
-    className = "sm:w-1/2 w-full";
+  if (!className && ["text", "password"].includes(type)) className = "sm:w-1/2 w-full";
 
   const elementProps = {
     ...props,
@@ -68,11 +76,7 @@ const Input = ({ type, value, ref: parentRef, ...props }) => {
       delete elementProps[key];
     });
 
-  return type === "textarea" ? (
-    <textarea {...elementProps} />
-  ) : (
-    <input {...elementProps} />
-  );
+  return type === "textarea" ? <textarea {...elementProps} /> : <input {...elementProps} />;
 };
 
 export default Input;

@@ -1,19 +1,10 @@
 import { Wrapper, ContentTypeRender } from "nystem-components";
 import app from "nystem";
 
-const getId = (item, model) =>
-  item.id.replace(new RegExp(`^${model.id}.`, "i"), "");
+const getId = (item, model) => item.id.replace(new RegExp(`^${model.id}.`, "i"), "");
 
 const MultigroupTable = ({ value, view, model, path }) => {
-  const {
-    rowClassName,
-    emptyFields,
-    className,
-    headerFields,
-    item,
-    footerFields,
-    renderFormat,
-  } = model;
+  const { rowClassName, emptyFields, className, headerFields, item, footerFields, renderFormat } = model;
 
   value = value || [];
   if (model.limit) value = value.slice(0, model.limit);
@@ -33,20 +24,12 @@ const MultigroupTable = ({ value, view, model, path }) => {
       model,
       viewFormat: view.viewFormat,
       fn: ({ model: item }) =>
-        item.id && item.id.indexOf(model.id) === 0
-          ? { ...item, id: getId(item, model) }
-          : item,
+        item.id && item.id.indexOf(model.id) === 0 ? { ...item, id: getId(item, model) } : item,
     }).item;
 
     const itemPath = `${view.getValuePath(path, model.id)}.${index}`;
 
-    return oneRow({
-      model: items,
-      renderAs,
-      renderItemAs,
-      path: itemPath,
-      key: index,
-    });
+    return oneRow({ model: items, renderAs, renderItemAs, path: itemPath, key: index });
   };
 
   if (value.length === 0 && emptyFields && emptyFields.length > 0)
@@ -59,32 +42,15 @@ const MultigroupTable = ({ value, view, model, path }) => {
   if (model.renderFormat === "table")
     return (
       <Wrapper renderAs="table" className={className}>
-        <Wrapper renderAs="thead">
-          {oneRow({
-            model: headerFields,
-            renderAs: "tr",
-            renderItemAs: "th",
-            path,
-          })}
-        </Wrapper>
+        <Wrapper renderAs="thead">{oneRow({ model: headerFields, renderAs: "tr", renderItemAs: "th", path })}</Wrapper>
         <Wrapper renderAs="tbody">
           {value.map(onItem(model, "tr", "td"))}
-          {oneRow({
-            model: footerFields,
-            renderAs: "tr",
-            renderItemAs: "td",
-            path,
-          })}
+          {oneRow({ model: footerFields, renderAs: "tr", renderItemAs: "td", path })}
         </Wrapper>
       </Wrapper>
     );
 
-  if (renderFormat === "list")
-    return (
-      <Wrapper className={className}>
-        {value.map(onItem(item, "ul", "li"))}
-      </Wrapper>
-    );
+  if (renderFormat === "list") return <Wrapper className={className}>{value.map(onItem(item, "ul", "li"))}</Wrapper>;
 
   if (headerFields && headerFields.length)
     return (

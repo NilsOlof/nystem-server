@@ -1,66 +1,35 @@
 {
   "text": "Bootstrap",
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "expandedClass",
-      "text": "Expanded class",
-      "type": "gridselect"
-    },
-    {
-      "id": "closedClass",
-      "text": "Closed class",
-      "type": "gridselect"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "expandedClass", "text": "Expanded class", "type": "gridselect" },
+    { "id": "closedClass", "text": "Closed class", "type": "gridselect" },
     {
       "type": "select",
       "id": "stateStore",
       "text": "Store state",
       "inline": true,
       "option": [
-        {
-          "text": "By URL",
-          "_id": "byUrl"
-        },
-        {
-          "text": "Independent of URL",
-          "_id": "independent"
-        },
-        {
-          "text": "Disabled",
-          "_id": "disabled"
-        }
+        { "text": "By URL", "_id": "byUrl" },
+        { "text": "Independent of URL", "_id": "independent" },
+        { "text": "Persistent across reloads", "_id": "persistent" },
+        { "text": "Disabled", "_id": "disabled" }
       ],
       "limit": 1,
       "render": "button",
       "default": "byUrl"
     },
+    { "type": "text", "id": "saveId", "text": "Persistent state ID" },
     {
       "type": "select",
       "id": "typeClass",
       "text": "Style",
       "inline": true,
       "option": [
-        {
-          "text": "Default",
-          "_id": "default"
-        },
-        {
-          "text": "Primary",
-          "_id": "primary"
-        },
-        {
-          "text": "Default without padding",
-          "_id": "defaultWithoutPadding"
-        },
-        {
-          "text": "Compact",
-          "_id": "compact"
-        }
+        { "text": "Default", "_id": "default" },
+        { "text": "Primary", "_id": "primary" },
+        { "text": "Default without padding", "_id": "defaultWithoutPadding" },
+        { "text": "Compact", "_id": "compact" }
       ],
       "limit": 1,
       "render": "button"
@@ -68,21 +37,9 @@
     {
       "type": "switchButtons",
       "item": [
-        {
-          "text": "Visibility hidden",
-          "id": "visibilityHidden",
-          "type": "boolean"
-        },
-        {
-          "id": "expanded",
-          "text": "Expanded",
-          "type": "boolean"
-        },
-        {
-          "id": "posthead",
-          "text": "Head after",
-          "type": "boolean"
-        }
+        { "text": "Visibility hidden", "id": "visibilityHidden", "type": "boolean" },
+        { "id": "expanded", "text": "Expanded", "type": "boolean" },
+        { "id": "posthead", "text": "Head after", "type": "boolean" }
       ]
     },
     {
@@ -90,32 +47,10 @@
       "text": "Render as",
       "type": "select",
       "render": "button",
-      "option": [
-        "h1",
-        "h2",
-        "h3",
-        "h4",
-        "h5",
-        "h6",
-        "p",
-        "span",
-        "div",
-        "section",
-        "nav"
-      ],
+      "option": ["h1", "h2", "h3", "h4", "h5", "h6", "p", "span", "div", "section", "nav"],
       "limit": 1
     },
-    {
-      "text": "Header",
-      "id": "header",
-      "type": "viewCreator",
-      "expanded": true
-    },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "text": "Header", "id": "header", "type": "viewCreator", "expanded": true },
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

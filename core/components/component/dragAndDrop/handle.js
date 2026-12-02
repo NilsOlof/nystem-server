@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { ContentTypeRender, Icon, Wrapper } from "nystem-components";
-import { DragAndDropListContext } from "./list";
+import DragAndDropListContext from "./listContext";
 
 const DragAndDropHandle = ({ model, path }) => {
   const { item, className = [] } = model;

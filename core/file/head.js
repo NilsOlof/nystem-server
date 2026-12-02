@@ -1,13 +1,8 @@
 export default (app) => {
   app.on("start", () => {
     app.file.on("head", ({ id, type }) => {
-      app.file.event("response", {
-        id,
-        type,
-        headers: {},
-        data: "",
-        closed: true,
-      });
+      if (!id) return;
+      app.file.event("response", { id, type, headers: {}, data: "", closed: true });
 
       return {};
     });

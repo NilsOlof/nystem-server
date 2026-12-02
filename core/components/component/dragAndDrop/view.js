@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { ContentTypeRender } from "nystem-components";
 import app from "nystem";
 import { Droppable, Draggable } from "./myDnd";
-import { DragAndDropListContext } from "./list";
+import DragAndDropListContext from "./listContext";
 
 const DragAndDropView = ({ value, path, ...model }) => {
   if (model.model) model = { ...model, ...model.model };
@@ -25,11 +25,7 @@ const DragAndDropView = ({ value, path, ...model }) => {
 
   const { item, handle } = model;
   return (
-    <Droppable
-      droppableId={droppableId}
-      type={model.valueType}
-      isDropDisabled={true}
-    >
+    <Droppable droppableId={droppableId} type={model.valueType} isDropDisabled={true}>
       {(provided) => {
         return (
           <div {...provided.droppableProps} ref={provided.innerRef}>
@@ -46,14 +42,8 @@ const DragAndDropView = ({ value, path, ...model }) => {
               {(provided) => {
                 if (handle)
                   return (
-                    <div
-                      ref={provided.innerRef}
-                      {...provided.draggableProps}
-                      style={provided.draggableProps.style}
-                    >
-                      <DragAndDropListContext.Provider
-                        value={provided.dragHandleProps}
-                      >
+                    <div ref={provided.innerRef} {...provided.draggableProps} style={provided.draggableProps.style}>
+                      <DragAndDropListContext.Provider value={provided.dragHandleProps}>
                         <ContentTypeRender path={path} items={item} />
                       </DragAndDropListContext.Provider>
                     </div>

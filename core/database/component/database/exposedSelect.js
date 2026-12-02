@@ -17,10 +17,8 @@ const DatabaseExposedSelect = ({ model, view, path }) => {
       else if (p1 === "id") val = view.id;
       else if (p1 === "now") val = Date.now();
       else if (p1.startsWith("now")) val = getDate(p1);
-      else if (p1.indexOf("params.") === 0)
-        val = view.params[p1.replace("params.", "")];
-      else if (p1.indexOf("baseView.") !== 0)
-        val = view.getValue(p1.replace("..", path));
+      else if (p1.indexOf("params.") === 0) val = view.params[p1.replace("params.", "")];
+      else if (p1.indexOf("baseView.") !== 0) val = view.getValue(p1.replace("..", path));
       else {
         p1 = p1.replace("baseView.", "");
         if (p1.startsWith("baseView.")) {
@@ -34,20 +32,13 @@ const DatabaseExposedSelect = ({ model, view, path }) => {
 
   const [at, setAt] = useRouterQueryStore(model.saveId, "int");
 
-  const [, field, value = ""] = model.options[at] || [];
+  const [, field, value = ""] = model.options[at ?? model.defaultIndex] || [];
   useSearch({ view, id: field, value: insertVal(value), noListen: true });
 
   return (
     <SelectInput
-      model={{
-        ...model,
-        option: model.options.map((item, index) => ({
-          _id: index,
-          text: item[0],
-        })),
-        limit: 1,
-      }}
-      value={at}
+      model={{ ...model, option: model.options.map((item, index) => ({ _id: index, text: item[0] })), limit: 1 }}
+      value={at ?? model.defaultIndex}
       setValue={setAt}
     />
   );

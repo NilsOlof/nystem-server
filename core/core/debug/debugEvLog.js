@@ -33,11 +33,7 @@ export default (app) => {
 
       remove.forEach((key) => {
         const path = key.split(".");
-        if (path.length === 2)
-          data = {
-            ...data,
-            [path[0]]: { ...data[path[0]], [path[1]]: undefined },
-          };
+        if (path.length === 2) data = { ...data, [path[0]]: { ...data[path[0]], [path[1]]: undefined } };
         else data = { ...data, [path[0]]: undefined };
       });
 

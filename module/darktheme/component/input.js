@@ -56,6 +56,7 @@ const Input = ({ type, value, ...props }, parentRef) => {
     accessible: undefined,
     translate: undefined,
     accessibilityTraits: undefined,
+    selectAllOnFocus: undefined,
   };
 
   Object.keys(elementProps)

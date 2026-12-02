@@ -1,42 +1,12 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "activeClass",
-      "text": "Active class",
-      "type": "gridselect"
-    },
-    {
-      "id": "inactiveClass",
-      "text": "Inactive class",
-      "type": "gridselect"
-    },
-    {
-      "id": "text",
-      "text": "Text",
-      "type": "text"
-    },
-    {
-      "type": "text",
-      "id": "event",
-      "mandatory": true,
-      "text": "Event"
-    },
-    {
-      "type": "text",
-      "id": "subEvent",
-      "text": "SubEvent"
-    },
-    {
-      "id": "fields",
-      "text": "Fields",
-      "type": "matrix",
-      "rowLabel": ["Pick", "Save to"]
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "activeClass", "text": "Active class", "type": "gridselect" },
+    { "id": "inactiveClass", "text": "Inactive class", "type": "gridselect" },
+    { "id": "text", "text": "Text", "type": "text" },
+    { "type": "text", "id": "event", "mandatory": true, "text": "Event" },
+    { "type": "text", "id": "subEvent", "text": "SubEvent" },
+    { "id": "fields", "text": "Fields", "type": "matrix", "rowLabel": ["Pick", "Save to"] },
     {
       "id": "btnType",
       "text": "Button type",
@@ -48,30 +18,12 @@
     {
       "type": "select",
       "option": [
-        {
-          "text": "xs",
-          "_id": "xs"
-        },
-        {
-          "text": "sm",
-          "_id": "sm"
-        },
-        {
-          "text": "base",
-          "_id": "base"
-        },
-        {
-          "text": "lg",
-          "_id": "lg"
-        },
-        {
-          "text": "xl",
-          "_id": "xl"
-        },
-        {
-          "text": "2xl",
-          "_id": "2xl"
-        }
+        { "text": "xs", "_id": "xs" },
+        { "text": "sm", "_id": "sm" },
+        { "text": "base", "_id": "base" },
+        { "text": "lg", "_id": "lg" },
+        { "text": "xl", "_id": "xl" },
+        { "text": "2xl", "_id": "2xl" }
       ],
       "inline": true,
       "render": "button",
@@ -82,30 +34,12 @@
     {
       "type": "select",
       "option": [
-        {
-          "text": "connection",
-          "_id": "connection"
-        },
-        {
-          "text": "view",
-          "_id": "view"
-        },
-        {
-          "text": "baseView",
-          "_id": "baseView"
-        },
-        {
-          "text": "baseViewBaseView",
-          "_id": "baseViewBaseView"
-        },
-        {
-          "text": "baseViewBaseViewBaseView",
-          "_id": "baseViewBaseViewBaseView"
-        },
-        {
-          "text": "app",
-          "_id": "app"
-        }
+        { "text": "connection", "_id": "connection" },
+        { "text": "view", "_id": "view" },
+        { "text": "baseView", "_id": "baseView" },
+        { "text": "baseViewBaseView", "_id": "baseViewBaseView" },
+        { "text": "baseViewBaseViewBaseView", "_id": "baseViewBaseViewBaseView" },
+        { "text": "app", "_id": "app" }
       ],
       "inline": true,
       "render": "button",
@@ -116,38 +50,13 @@
     {
       "type": "switchButtons",
       "item": [
-        {
-          "type": "boolean",
-          "id": "confirm",
-          "text": "Confirm"
-        },
-        {
-          "type": "boolean",
-          "id": "saveCtrlS",
-          "text": "key s to save"
-        },
-        {
-          "type": "boolean",
-          "id": "onSubmit",
-          "text": "On submit"
-        },
-        {
-          "type": "boolean",
-          "id": "onLoad",
-          "text": "On load"
-        },
-        {
-          "type": "boolean",
-          "id": "noValidation",
-          "text": "No validation"
-        }
+        { "type": "boolean", "id": "confirm", "text": "Confirm" },
+        { "type": "boolean", "id": "saveCtrlS", "text": "key s to save" },
+        { "type": "boolean", "id": "onSubmit", "text": "On submit" },
+        { "type": "boolean", "id": "onLoad", "text": "On load" },
+        { "type": "boolean", "id": "noValidation", "text": "No validation" }
       ]
     },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

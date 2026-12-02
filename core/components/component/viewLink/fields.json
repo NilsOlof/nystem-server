@@ -1,22 +1,8 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "type": "text",
-      "text": "Text",
-      "id": "text"
-    },
-    {
-      "type": "contentTypeSelect",
-      "text": "Content type",
-      "id": "contentType",
-      "limit": 1,
-      "inline": true
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "type": "text", "text": "Text", "id": "text" },
+    { "type": "contentTypeSelect", "text": "Content type", "id": "contentType", "limit": 1, "inline": true },
     {
       "id": "view",
       "text": "View",
@@ -28,28 +14,11 @@
     {
       "type": "switchButtons",
       "item": [
-        {
-          "type": "boolean",
-          "id": "addId",
-          "text": "Add id"
-        },
-        {
-          "type": "boolean",
-          "id": "addSearch",
-          "text": "Add search"
-        }
+        { "type": "boolean", "id": "addId", "text": "Add id" },
+        { "type": "boolean", "id": "addSearch", "text": "Add search" }
       ]
     },
-    {
-      "type": "text",
-      "text": "Add",
-      "id": "add"
-    },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "type": "text", "text": "Add", "id": "add" },
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

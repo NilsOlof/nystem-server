@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { ContentTypeRender, useLocation, Wrapper } from "nystem-components";
+import app from "nystem";
 
 const exclude = ["style"].map((item) => item.toUpperCase());
 
@@ -18,7 +19,15 @@ const RouterPageNotFound = ({ model, path, children, ...rest }) => {
         .map((item) => item.nodeName)
         .filter((name) => !exclude.includes(name));
 
-      if (items.length < (limit || 2)) setIs404(true);
+      if (items.length >= (limit || 2)) return;
+
+      setIs404(true);
+      app.connection.emit({
+        type: "pageNotFound",
+        path: location.pathname,
+        referrer: document.referrer,
+        noCallback: true,
+      });
     }, 700);
 
     return () => {

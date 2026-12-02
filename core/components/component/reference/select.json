@@ -1,20 +1,8 @@
 {
   "item": [
-    {
-      "type": "gridselect",
-      "id": "className",
-      "text": "Class"
-    },
-    {
-      "type": "text",
-      "id": "text",
-      "text": "Text"
-    },
-    {
-      "type": "text",
-      "id": "namefield",
-      "text": "Name field"
-    },
+    { "type": "gridselect", "id": "className", "text": "Class" },
+    { "type": "text", "id": "text", "text": "Text" },
+    { "type": "text", "id": "namefield", "text": "Name field" },
     {
       "text": "Filter",
       "type": "multigroup",
@@ -23,25 +11,12 @@
       "expandable": false,
       "expanded": true,
       "item": [
-        {
-          "id": "and",
-          "text": "And",
-          "type": "matrix",
-          "rowLabel": ["Field", "Value"]
-        },
+        { "id": "and", "text": "And", "type": "matrix", "rowLabel": ["Field", "Value"] },
         {
           "type": "switchButtons",
           "item": [
-            {
-              "id": "exact",
-              "text": "Exact search",
-              "type": "boolean"
-            },
-            {
-              "id": "removeifempty",
-              "text": "Remove if empty value",
-              "type": "boolean"
-            }
+            { "id": "exact", "text": "Exact search", "type": "boolean" },
+            { "id": "removeifempty", "text": "Remove if empty value", "type": "boolean" }
           ]
         }
       ],
@@ -59,26 +34,10 @@
     {
       "type": "switchButtons",
       "item": [
-        {
-          "type": "boolean",
-          "text": "Inline",
-          "id": "inline"
-        },
-        {
-          "text": "Focus",
-          "type": "boolean",
-          "id": "focus"
-        },
-        {
-          "text": "Mandatory",
-          "type": "boolean",
-          "id": "mandatory"
-        },
-        {
-          "text": "Floatlabel",
-          "type": "boolean",
-          "id": "floatlabel"
-        }
+        { "type": "boolean", "text": "Inline", "id": "inline" },
+        { "text": "Focus", "type": "boolean", "id": "focus" },
+        { "text": "Mandatory", "type": "boolean", "id": "mandatory" },
+        { "text": "Floatlabel", "type": "boolean", "id": "floatlabel" }
       ]
     }
   ]

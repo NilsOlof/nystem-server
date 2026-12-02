@@ -17,7 +17,7 @@ export default function (app) {
 
           if (role === "super" || roles[type].includes(role)) return;
 
-          console.log(`block ${type}`, name, role);
+          console.log(`block ${type}`, name, contentType.machinename, role, query.session?._id);
           query.data = false;
         });
       });

@@ -9,24 +9,13 @@ export default async (app) => {
     const scripts = app.filePaths
       .map((path) => {
         const pathpart = path.split("/");
-        if (
-          pathpart.length !== 4 ||
-          pathpart[2] !== "client" ||
-          pathpart[3] !== "index.js"
-        )
-          return false;
+        if (pathpart.length !== 4 || pathpart[2] !== "client" || pathpart[3] !== "index.js") return false;
 
-        return {
-          module: pathpart[1],
-          path: `/${path}`,
-        };
+        return { module: pathpart[1], path: `/${path}` };
       })
       .filter((path) => path !== false);
 
-    const imports = scripts.reduce(
-      (prev, out) => `${prev}import ${out.module} from '.${out.path}';\n`,
-      "",
-    );
+    const imports = scripts.reduce((prev, out) => `${prev}import ${out.module} from '.${out.path}';\n`, "");
     const calls = scripts.reduce((prev, out) => {
       return `${prev}  ${out.module}(app);\n`;
     }, "");
@@ -41,10 +30,7 @@ export default async (app) => {
     const settings = { debug: app.settings.debug, ...app.settings.client };
 
     function saveSettings() {
-      app.writeFileChanged(
-        `${app.__dirname}/web/src/settings.json`,
-        JSON.stringify(settings, null, "  "),
-      );
+      app.writeFileChanged(`${app.__dirname}/web/src/settings.json`, JSON.stringify(settings, null, "  "));
     }
     saveSettings();
 
@@ -54,10 +40,7 @@ export default async (app) => {
     );
 
     const readAndCopy = (path) =>
-      app.writeFileChanged(
-        `${app.__dirname}/web/src/${path}`,
-        fs.readFile(`${app.__dirname}/${path}`, "utf8"),
-      );
+      app.writeFileChanged(`${app.__dirname}/web/src/${path}`, fs.readFile(`${app.__dirname}/${path}`, "utf8"));
 
     app.on("debugModeFileChange", ({ path, type }) => {
       const pathSplit = path.split("/");
@@ -66,9 +49,7 @@ export default async (app) => {
     });
 
     const updateFiles = async () => {
-      const htmlFiles = app.filePaths.filter(
-        (path) => path.split("/")[2] === "client",
-      );
+      const htmlFiles = app.filePaths.filter((path) => path.split("/")[2] === "client");
       for (const path of htmlFiles) await readAndCopy(path);
     };
     updateFiles();

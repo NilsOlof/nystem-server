@@ -1,26 +1,8 @@
 {
   "item": [
-    {
-      "text": "Class",
-      "type": "gridselect",
-      "id": "className"
-    },
-    {
-      "text": "No onClick",
-      "type": "boolean",
-      "id": "noOnClick"
-    },
-    {
-      "text": "Fields true",
-      "id": "itemTrue",
-      "type": "viewCreator",
-      "expanded": true
-    },
-    {
-      "text": "Fields false",
-      "id": "itemFalse",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "text": "Class", "type": "gridselect", "id": "className" },
+    { "text": "No onClick", "type": "boolean", "id": "noOnClick" },
+    { "text": "Fields true", "id": "itemTrue", "type": "viewCreator", "expanded": true },
+    { "text": "Fields false", "id": "itemFalse", "type": "viewCreator", "expanded": true }
   ]
 }

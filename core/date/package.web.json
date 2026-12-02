@@ -1,5 +1,1 @@
-{
-  "dependencies": {
-    "pikaday": "*"
-  }
-}
+{ "dependencies": { "pikaday": "*" } }

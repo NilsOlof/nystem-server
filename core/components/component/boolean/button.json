@@ -1,47 +1,17 @@
 {
   "item": [
-    {
-      "type": "gridselect",
-      "id": "className",
-      "text": "Class"
-    },
-    {
-      "type": "boolean",
-      "id": "turnOnOnly",
-      "text": "Turn on only"
-    },
-    {
-      "type": "text",
-      "id": "text",
-      "text": "True text"
-    },
+    { "type": "gridselect", "id": "className", "text": "Class" },
+    { "type": "boolean", "id": "turnOnOnly", "text": "Turn on only" },
+    { "type": "text", "id": "text", "text": "True text" },
     {
       "type": "select",
       "option": [
-        {
-          "text": "light",
-          "_id": "light"
-        },
-        {
-          "text": "primary",
-          "_id": "primary"
-        },
-        {
-          "text": "info",
-          "_id": "info"
-        },
-        {
-          "_id": "warning",
-          "text": "warning"
-        },
-        {
-          "text": "danger",
-          "_id": "danger"
-        },
-        {
-          "text": "success",
-          "_id": "success"
-        }
+        { "text": "light", "_id": "light" },
+        { "text": "primary", "_id": "primary" },
+        { "text": "info", "_id": "info" },
+        { "_id": "warning", "text": "warning" },
+        { "text": "danger", "_id": "danger" },
+        { "text": "success", "_id": "success" }
       ],
       "inline": true,
       "render": "button",
@@ -49,38 +19,16 @@
       "text": "Type",
       "limit": 1
     },
-    {
-      "type": "text",
-      "id": "falseText",
-      "text": "False text"
-    },
+    { "type": "text", "id": "falseText", "text": "False text" },
     {
       "type": "select",
       "option": [
-        {
-          "text": "light",
-          "_id": "light"
-        },
-        {
-          "text": "primary",
-          "_id": "primary"
-        },
-        {
-          "text": "info",
-          "_id": "info"
-        },
-        {
-          "_id": "warning",
-          "text": "warning"
-        },
-        {
-          "text": "danger",
-          "_id": "danger"
-        },
-        {
-          "text": "success",
-          "_id": "success"
-        }
+        { "text": "light", "_id": "light" },
+        { "text": "primary", "_id": "primary" },
+        { "text": "info", "_id": "info" },
+        { "_id": "warning", "text": "warning" },
+        { "text": "danger", "_id": "danger" },
+        { "text": "success", "_id": "success" }
       ],
       "inline": true,
       "render": "button",
@@ -91,30 +39,12 @@
     {
       "type": "select",
       "option": [
-        {
-          "text": "xs",
-          "_id": "xs"
-        },
-        {
-          "text": "sm",
-          "_id": "sm"
-        },
-        {
-          "text": "base",
-          "_id": "base"
-        },
-        {
-          "text": "lg",
-          "_id": "lg"
-        },
-        {
-          "text": "xl",
-          "_id": "xl"
-        },
-        {
-          "text": "2xl",
-          "_id": "2xl"
-        }
+        { "text": "xs", "_id": "xs" },
+        { "text": "sm", "_id": "sm" },
+        { "text": "base", "_id": "base" },
+        { "text": "lg", "_id": "lg" },
+        { "text": "xl", "_id": "xl" },
+        { "text": "2xl", "_id": "2xl" }
       ],
       "inline": true,
       "render": "button",

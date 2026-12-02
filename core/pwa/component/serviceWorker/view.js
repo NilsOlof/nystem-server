@@ -1,8 +1,7 @@
 import app from "nystem";
 import { Button } from "nystem-components";
 
-const isInstalled =
-  navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+const isInstalled = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
 
 const ServiceWorkerView = ({ model }) =>
   isInstalled ? null : (
@@ -16,5 +15,4 @@ const ServiceWorkerView = ({ model }) =>
 export default ServiceWorkerView;
 
 if (navigator.standalone) console.log("Launched: Installed (iOS)");
-else if (matchMedia("(display-mode: standalone)").matches)
-  console.log("Launched: Installed");
+else if (matchMedia("(display-mode: standalone)").matches) console.log("Launched: Installed");

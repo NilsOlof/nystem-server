@@ -1,35 +1,14 @@
 {
   "item": [
-    {
-      "type": "text",
-      "id": "field",
-      "text": "Field"
-    },
-    {
-      "type": "text",
-      "id": "value",
-      "text": "Set value"
-    },
-    {
-      "type": "multilinetext",
-      "id": "arrValue",
-      "text": "Set value in array"
-    },
+    { "type": "text", "id": "field", "text": "Field" },
+    { "type": "text", "id": "value", "text": "Set value" },
+    { "type": "multilinetext", "id": "arrValue", "text": "Set value in array" },
     {
       "type": "select",
       "option": [
-        {
-          "text": "view",
-          "_id": "view"
-        },
-        {
-          "text": "baseView",
-          "_id": "baseView"
-        },
-        {
-          "text": "baseViewBaseView",
-          "_id": "baseViewBaseView"
-        }
+        { "text": "view", "_id": "view" },
+        { "text": "baseView", "_id": "baseView" },
+        { "text": "baseViewBaseView", "_id": "baseViewBaseView" }
       ],
       "inline": true,
       "render": "button",
@@ -37,10 +16,6 @@
       "text": "To view",
       "limit": 1
     },
-    {
-      "type": "boolean",
-      "id": "setIfUndefined",
-      "text": "Set if undefined only"
-    }
+    { "type": "boolean", "id": "setIfUndefined", "text": "Set if undefined only" }
   ]
 }

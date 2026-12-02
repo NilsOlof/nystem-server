@@ -1,36 +1,23 @@
-export default (app) => {
-  function generate(filename, destination) {
-    if (
-      !app.fs.existsSync(destination.substring(0, destination.lastIndexOf("/")))
-    )
-      return;
+export default async (app) => {
+  const destination = `${app.__dirname}/web/public/manifest.json`;
+  if (!app.fs.existsSync(destination.substring(0, destination.lastIndexOf("/")))) return;
 
-    const packages = app.filePaths
-      .filter((path) => {
-        const [, , folder, file] = path.split("/");
-        return folder === "html" && file === filename;
-      })
-      .map((path) => app.readFile(`${app.__dirname}/${path}`));
+  app.manifest = false;
+  const paths = app.filePaths.filter((path) => {
+    const [, , folder, file] = path.split("/");
+    return folder === "html" && file === "manifest.json";
+  });
 
-    return Promise.all(packages).then((packages) => {
-      const packagejson = packages
-        .map((data) => JSON.parse(data))
-        .reduce((prev, data) => {
-          if (!prev) return data;
-          Object.keys(data).forEach((key) => {
-            prev[key] =
-              prev[key] && typeof data[key] !== "string"
-                ? Object.assign(data[key], prev[key])
-                : data[key];
-          });
-          return prev;
-        }, false);
-
-      app.writeFileChanged(
-        destination,
-        JSON.stringify(packagejson, null, "  "),
-      );
-    });
+  // eslint-disable-next-line no-restricted-syntax
+  for (const path of paths) {
+    const data = JSON.parse(await app.readFile(`${app.__dirname}/${path}`));
+    if (!app.manifest) app.manifest = data;
+    else
+      Object.keys(data).forEach((key) => {
+        app.manifest[key] =
+          app.manifest[key] && typeof data[key] !== "string" ? Object.assign(data[key], app.manifest[key]) : data[key];
+      });
   }
-  generate("manifest.json", `${app.__dirname}/web/public/manifest.json`);
+
+  await app.writeFileChanged(destination, JSON.stringify(app.manifest, null, "  "));
 };

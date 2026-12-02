@@ -1,15 +1,7 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "type": "multilinetext",
-      "id": "role",
-      "text": "Role"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "type": "multilinetext", "id": "role", "text": "Role" },
     {
       "addid": "format",
       "text": "Format",
@@ -19,11 +11,6 @@
       "default": "view",
       "typeField": "type"
     },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

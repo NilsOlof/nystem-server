@@ -9,19 +9,12 @@ export default (app) => {
     Error.captureStackTrace(obj, getStackTrace);
 
     const [, source, line, column] =
-      /https?:\/\/[^/]+\/([^:]+):([^:]+):([0-9]+)/im.exec(
-        obj.stack.split("\n")[row],
-      ) || [];
+      /https?:\/\/[^/]+\/([^:]+):([^:]+):([0-9]+)/im.exec(obj.stack.split("\n")[row]) || [];
 
-    return !source
-      ? obj.stack.split("\n")[row]
-      : `\x1B[48;2;220;220;220m${source} ${line}:${column}\x1B[m \n`;
+    return !source ? obj.stack.split("\n")[row] : `\x1B[48;2;220;220;220m${source} ${line}:${column}\x1B[m \n`;
   };
 
-  if (
-    typeof window !== "undefined" &&
-    window?.location?.host?.includes(".localhost")
-  ) {
+  if (typeof window !== "undefined" && window?.location?.host?.includes(".localhost")) {
     const base = window?.location?.host?.replace(".localhost", "");
 
     const replace = (all, source, line, column) => {
@@ -32,13 +25,10 @@ export default (app) => {
           .replace("/module/", "/m/")
           .replace("/component/", "/c/");
 
-      return line
-        ? `nystem://${base}${replaceSource(source)}.${line.replace(" ", "")}`
-        : all;
+      return line ? `nystem://${base}${replaceSource(source)}.${line.replace(" ", "")}` : all;
     };
 
-    const translate = (str) =>
-      str.replace(/src([^:]+)\?t=[0-9]+ ([0-9]+):([0-9]+)/gim, replace);
+    const translate = (str) => str.replace(/src([^:]+)\?t=[0-9]+ ([0-9]+):([0-9]+)/gim, replace);
 
     const replaceLinks =
       (callback) =>
@@ -46,8 +36,7 @@ export default (app) => {
         // await translater.load();
 
         window.console.error = replaceLinksSync(errorLog);
-        window.console.log = (...args) =>
-          replaceLinksSync(oldLog)(getStackTrace(2), ...args);
+        window.console.log = (...args) => replaceLinksSync(oldLog)(getStackTrace(2), ...args);
 
         replaceLinksSync(callback, "0 ")(...args);
       };
@@ -55,8 +44,7 @@ export default (app) => {
     const replaceLinksSync =
       (callback, pre) =>
       (...args) => {
-        for (let i = 0; i < args.length; i++)
-          if (typeof args[i] === "string") args[i] = translate(args[i], pre);
+        for (let i = 0; i < args.length; i++) if (typeof args[i] === "string") args[i] = translate(args[i], pre);
 
         callback(...args);
       };
@@ -71,8 +59,7 @@ export default (app) => {
     });
 
     const oldLog = window.console.log;
-    window.console.log = (...args) =>
-      replaceLinks(oldLog)(getStackTrace(2), ...args);
+    window.console.log = (...args) => replaceLinks(oldLog)(getStackTrace(2), ...args);
 
     window.onerror = function (message, source, lineno, colno, error) {
       if (error) console.error(error.stack);

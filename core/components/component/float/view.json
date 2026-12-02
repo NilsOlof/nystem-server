@@ -1,15 +1,7 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "fallback",
-      "text": "Fallback",
-      "type": "text"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "fallback", "text": "Fallback", "type": "text" },
     {
       "id": "renderAs",
       "text": "Render as",
@@ -18,10 +10,6 @@
       "option": ["h1", "h2", "h3", "h4", "p", "div", "span"],
       "limit": 1
     },
-    {
-      "type": "int",
-      "id": "tofixed",
-      "text": "To fixed nr"
-    }
+    { "type": "int", "id": "tofixed", "text": "To fixed nr" }
   ]
 }

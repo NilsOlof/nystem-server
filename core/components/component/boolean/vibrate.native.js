@@ -4,8 +4,7 @@ import { useCallback, useEffect } from "react";
 const BooleanVibrate = (props) => {
   const vibrate = useCallback((currentProps) => {
     const { atState, pattern } = currentProps.model;
-    if (currentProps.value === atState)
-      Vibration.vibrate(pattern ? JSON.parse(pattern) : 300, false);
+    if (currentProps.value === atState) Vibration.vibrate(pattern ? JSON.parse(pattern) : 300, false);
   }, []);
 
   useEffect(() => {

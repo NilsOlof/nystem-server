@@ -90,6 +90,8 @@ const start = async function (app) {
   const logs = {};
   const servers = new Map();
   const clients = new Map();
+  const macManagerIds = new Set();
+  const ownedByMac = findServerByPath(app.fs, [{ basepath: app.__dirname }], process.env.NYSTEM_MAC_MANAGER);
   const projectIcons = `${app.__dirname}/files/project-icons`;
   const readProjectIcon = (id) =>
     app.fs.readFile(`${projectIcons}/${id}.png`).catch((error) => {
@@ -267,7 +269,7 @@ const start = async function (app) {
     }
   };
 
-  app.database.serverStatus.on("save", ({ data, oldData = {} }) => {
+  app.database.serverStatus.on("save", ({ data, oldData = {}, session }) => {
     if (!data) return;
     const { _id, running, clientRunning, basepath, projectIcon } = data;
     if (running === oldData.running && clientRunning === oldData.clientRunning && projectIcon === oldData.projectIcon)
@@ -283,6 +285,11 @@ const start = async function (app) {
     }
 
     if (running === oldData.running) return;
+
+    if (macManagerIds.has(_id)) {
+      if (running === false && session?.role === role) setImmediate(() => app.event("exit"));
+      return;
+    }
 
     const runningServer = servers.get(_id);
     if (running) {
@@ -379,6 +386,8 @@ const start = async function (app) {
 
     if (requestUrl.pathname === "/codex-api/server/stop") {
       if (method !== "post") return sendApiResponse(id, 405, { error: "Method not allowed" });
+      if (macManagerIds.has(status._id))
+        return sendApiResponse(id, 409, { error: "Use the Nystem Mac app to stop the manager." });
       await requestStop(status._id);
       return sendApiResponse(id, 202, { accepted: true, serverId: status._id, basepath: status.basepath });
     }
@@ -411,10 +420,18 @@ const start = async function (app) {
   for (const server of data || []) {
     const icon = await readProjectIcon(server._id);
     if (icon) await saveProjectIconStatus(server._id, icon);
-    const { basepath } = await app.event("serverPath", server);
-    if (findServerByPath(app.fs, [{ basepath: app.__dirname }], basepath))
+    const { basepath, runbasepath } = await app.event("serverPath", server);
+    if (findServerByPath(app.fs, [{ basepath: app.__dirname }], basepath)) {
+      if (ownedByMac) {
+        macManagerIds.add(server._id);
+        await app.database.serverStatus.save({
+          data: { _id: server._id, basepath: runbasepath, running: true },
+          fields: true,
+          role,
+        });
+      }
       refreshProjectIcon(server._id, app.__dirname, () => true);
-    else if (server.autostart) await startServer(server._id);
+    } else if (server.autostart) await startServer(server._id);
   }
 };
 

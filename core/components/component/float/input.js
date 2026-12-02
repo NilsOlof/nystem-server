@@ -2,29 +2,15 @@ import { InputWrapper, Input, useValidator } from "nystem-components";
 import app from "nystem";
 import validate from "./validate";
 
-const FloatInput = ({ model, view, focus, setValue, value, className }) => {
+const FloatInput = ({ model, view, focus, setValue, value }) => {
   const [error, setValidated] = useValidator({ view, validate, value, model });
-  const { disabled, length, text, clearButton } = model;
-
-  const componentClassName = [
-    className,
-    ...(model.className || []),
-    "textInput",
-  ];
-  if (clearButton) componentClassName.push("flex");
-
-  const inputClassName = ["textInputDefault"];
-  if (error) inputClassName.push("textInputError");
+  const { disabled, length, text, classNameInput = ["w-full"] } = model;
 
   return (
-    <InputWrapper
-      model={{ ...model, classNameInput: "flex", classNameLabel: " " }}
-      error={error}
-      className={componentClassName}
-    >
+    <InputWrapper model={{ ...model, classNameInput: "relative flex w-full" }} error={error}>
       <Input
         placeholder={app.t(text)}
-        className={model.classNameInput}
+        className={classNameInput}
         value={!value && value !== 0 ? "" : value}
         maxLength={length}
         onChange={(value) => {

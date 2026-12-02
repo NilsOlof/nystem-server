@@ -9,11 +9,7 @@ const StyleOnOverHandle = ({ model, path }) => {
   const { item, className } = model;
 
   return (
-    <Wrapper
-      onMouseOver={() => setOver(true)}
-      onMouseOut={() => setOver(false)}
-      className={className}
-    >
+    <Wrapper onMouseOver={() => setOver(true)} onMouseOut={() => setOver(false)} className={className}>
       <HideOnNotOverContext.Provider value={over}>
         {<ContentTypeRender path={path} items={item} />}
       </HideOnNotOverContext.Provider>

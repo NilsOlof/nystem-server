@@ -1,11 +1,7 @@
 "use strict";
 
 const typeByFormat = {
-  "YYYY-MM-DD": new Intl.DateTimeFormat("sv-SE", {
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }),
+  "YYYY-MM-DD": new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "numeric", day: "numeric" }),
   "YYYY-MM-DD HH:mm": new Intl.DateTimeFormat("sv-SE", {
     year: "numeric",
     month: "numeric",
@@ -13,17 +9,12 @@ const typeByFormat = {
     hour: "numeric",
     minute: "numeric",
   }),
-  "HH:mm": new Intl.DateTimeFormat("sv-SE", {
-    hour: "numeric",
-    minute: "numeric",
-  }),
-  "H:mm": new Intl.DateTimeFormat("sv-SE", {
-    hour: "numeric",
-    minute: "numeric",
-  }),
+  "HH:mm": new Intl.DateTimeFormat("sv-SE", { hour: "numeric", minute: "numeric" }),
+  "H:mm": new Intl.DateTimeFormat("sv-SE", { hour: "numeric", minute: "numeric" }),
   YYYY: new Intl.DateTimeFormat("sv-SE", { year: "numeric" }),
-  ddd: new Intl.DateTimeFormat("en-US", { month: "short" }),
-  MMM: new Intl.DateTimeFormat("en-US", { weekday: "short" }),
+  MMMM: new Intl.DateTimeFormat("sv-SE", { month: "long" }),
+  ddd: new Intl.DateTimeFormat("en-US", { weekday: "short" }),
+  MMM: new Intl.DateTimeFormat("en-US", { month: "short" }),
   YY: new Intl.DateTimeFormat("sv-SE", { year: "2-digit" }),
   MM: new Intl.DateTimeFormat("sv-SE", { month: "2-digit" }),
   DD: new Intl.DateTimeFormat("sv-SE", { day: "2-digit" }),
@@ -32,18 +23,14 @@ const typeByFormat = {
   HH: new Intl.DateTimeFormat("sv-SE", { hour: "2-digit" }),
   ss: {
     format: (at) => {
-      const val = new Intl.DateTimeFormat("sv-SE", {
-        second: "2-digit",
-      }).format(at);
+      const val = new Intl.DateTimeFormat("sv-SE", { second: "2-digit" }).format(at);
 
       return val < 10 ? `0${val}` : val;
     },
   },
   mm: {
     format: (at) => {
-      const val = new Intl.DateTimeFormat("sv-SE", {
-        minute: "2-digit",
-      }).format(at);
+      const val = new Intl.DateTimeFormat("sv-SE", { minute: "2-digit" }).format(at);
 
       return val < 10 ? `0${val}` : val;
     },
@@ -68,8 +55,7 @@ const myMoment = (val) => {
       ),
     valueOf: () => at.getTime(),
     format: (format) => {
-      if (!typeByFormat[format])
-        return format.replace(finderRegExp, replacer(at));
+      if (!typeByFormat[format]) return format.replace(finderRegExp, replacer(at));
 
       return typeByFormat[format].format(at);
     },

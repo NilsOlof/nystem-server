@@ -1,4 +1,5 @@
 import { Wrapper } from "nystem-components";
+import app from "nystem";
 
 const TextView = ({ model, value }) =>
   model.hideIfEmpty && !value ? null : (
@@ -6,11 +7,9 @@ const TextView = ({ model, value }) =>
       className={model.className}
       renderAs={model.renderAs}
       translate={model.translate}
-      title={
-        model.title || model.fallback ? value || model.fallback : undefined
-      }
+      title={model.title || model.fallback ? value || model.fallback : undefined}
     >
-      {value || model.fallback}
+      {value || app.t(model.fallback)}
     </Wrapper>
   );
 

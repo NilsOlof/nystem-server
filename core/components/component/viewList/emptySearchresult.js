@@ -1,12 +1,7 @@
 import { useContext } from "react";
-import {
-  Wrapper,
-  ContentTypeRender,
-  DatabaseSearchContext,
-} from "nystem-components";
+import { Wrapper, ContentTypeRender, DatabaseSearchContext } from "nystem-components";
 
-const getSearchText = ({ filter = {} }) =>
-  ((filter.$and || []).find((item) => item.$all) || {}).$all;
+const getSearchText = ({ filter = {} }) => ((filter.$and || []).find((item) => item.$all) || {}).$all;
 
 const ViewListEmptySearchresult = ({ model, path }) => {
   const { search = {} } = useContext(DatabaseSearchContext);

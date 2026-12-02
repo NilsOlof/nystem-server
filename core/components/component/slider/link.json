@@ -1,19 +1,8 @@
 {
   "text": "Text",
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "toFormat",
-      "text": "To format",
-      "type": "viewSelect",
-      "limit": "1",
-      "inline": true,
-      "default": "view"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "toFormat", "text": "To format", "type": "viewSelect", "limit": "1", "inline": true, "default": "view" },
     {
       "id": "renderAs",
       "text": "Render as",

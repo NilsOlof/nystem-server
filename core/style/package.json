@@ -1,9 +1,3 @@
 {
-  "devDependencies": {
-    "@tailwindcss/typography": "*",
-    "@tailwindcss/forms": "*",
-    "@tailwindcss/vite": "*",
-    "tailwindcss": "*"
-  },
   "type": "module"
 }

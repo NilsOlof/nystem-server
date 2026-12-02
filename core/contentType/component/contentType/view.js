@@ -1,17 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
 import app from "nystem";
-import {
-  Loading,
-  Wrapper,
-  ContentTypeRender,
-  DatabaseSearchContextProvider,
-} from "nystem-components";
+import { Loading, Wrapper, ContentTypeRender, DatabaseSearchContextProvider } from "nystem-components";
 import { getDiff, applyDiff } from "recursive-diff";
 
 import { ViewContextProvider } from "./context";
 import "./view.css";
-
-const delay = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
 
 const setValueAtPath = ({ path, current, value }) => {
   if (!path) return value;
@@ -41,14 +34,16 @@ const getValuePath = (path = "", id = "") => {
 };
 
 const useValue = ({ view, propvalue }) => {
-  const [value, setValue] = useState({});
+  // A view given its value must expose it from the first render; searches read it before the change event runs.
+  const [value, setValue] = useState(() => (!view.id && propvalue) || {});
   const [loading, setLoading] = useState(!!view.id);
 
   useEffect(() => {
     if (!propvalue || view.id) return;
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       view.event("change", { value: propvalue });
     }, 5);
+    return () => clearTimeout(timer);
   }, [view, propvalue]);
 
   useEffect(() => {
@@ -57,7 +52,7 @@ const useValue = ({ view, propvalue }) => {
     const { id, contentType, noAutoUpdate } = view;
     const db = app.database[contentType];
     let firstData = id ? false : {};
-    let value = false;
+    let value = view.value;
     let savedData = false;
 
     const doGet = ({ ids } = {}) => {
@@ -71,14 +66,15 @@ const useValue = ({ view, propvalue }) => {
 
           try {
             const diff = getDiff(savedData, data);
+            value = applyDiff(structuredClone(value), diff);
             savedData = data;
-            value = applyDiff(value, diff);
 
             if (diff.length) view.event("change", { value });
           } catch (e) {
             savedData = data;
             view.event("change", { value: data });
           }
+          savedData = data;
         });
     };
     if (id) {
@@ -90,18 +86,17 @@ const useValue = ({ view, propvalue }) => {
     const changeData = (props) => ({
       ...props,
       id: props.path,
-      value: props.path
-        ? setValueAtPath({ ...props, current: value })
-        : props.value,
+      value: props.path ? setValueAtPath({ ...props, current: value }) : props.value,
       oldValue: value,
     });
 
     view.on("change", 1000, changeData);
 
-    const setData = async ({ value: newValue }) => {
+    const setData = ({ value: newValue }) => {
       value = newValue;
-      await setValue({ ...value });
-      await delay(1);
+      // Later change listeners must see this value even if React has not rendered yet.
+      view.value = value;
+      setValue({ ...value });
       if (!firstData) {
         // eslint-disable-next-line no-multi-assign
         firstData = savedData = value;
@@ -126,12 +121,11 @@ const useValue = ({ view, propvalue }) => {
       view.off("reload", reload);
       view.off("change", changeData);
       view.off("change", setData);
-      view.on("save", saveData);
+      view.off("save", saveData);
     };
   }, [view]);
 
-  view.getValue = (path) =>
-    path ? path.split(".").reduce((val, key) => val && val[key], value) : value;
+  view.getValue = (path) => (path ? path.split(".").reduce((val, key) => val && val[key], view.value) : view.value);
 
   view.setValue = (props) => view.event("change", props);
   view.value = value;
@@ -160,26 +154,13 @@ const ContentTypeView = ({
     const model = app.populatedViews[contentType];
 
     if (!viewModel && !(model && model.views)) {
-      console.error("View creation error", {
-        contentType,
-        baseView,
-        format,
-      });
+      console.error("View creation error", { contentType, baseView, format });
       return { model: {} };
     }
 
     const base = viewModel || model.views[format] || {};
     return app.addeventhandler(
-      {
-        ...base,
-        baseView,
-        model,
-        format,
-        viewFormat: base.format,
-        contentType,
-        getValuePath,
-        id,
-      },
+      { ...base, baseView, model, format, viewFormat: base.format, contentType, getValuePath, id },
       `view ${contentType} ${format}`,
     );
   }, [contentType, viewModel, format, baseView, id]);
@@ -197,10 +178,7 @@ const ContentTypeView = ({
 
     return () => {
       Object.keys(events).forEach((event) => {
-        if (
-          event.substring(0, 2) === "on" &&
-          event[2].toUpperCase() === event[2]
-        )
+        if (event.substring(0, 2) === "on" && event[2].toUpperCase() === event[2])
           view.off(event.substring(2).toLowerCase(), events[event]);
       });
     };
@@ -216,10 +194,7 @@ const ContentTypeView = ({
 
   if (!renderAs) renderAs = !(addForm || view.addForm) ? undefined : "form";
 
-  if (!view.on)
-    return (
-      <div>{`💥💥 view creation failure: ${contentType} ${format} 💥💥`}</div>
-    );
+  if (!view.on) return <div>{`💥💥 view creation failure: ${contentType} ${format} 💥💥`}</div>;
 
   return (
     <ViewContextProvider value={context}>
@@ -236,9 +211,7 @@ const ContentTypeView = ({
             })}
       >
         <DatabaseSearchContextProvider view={view}>
-          {children || (
-            <ContentTypeRender items={items} renderAs={itemRenderAs} />
-          )}
+          {children || <ContentTypeRender items={items} renderAs={itemRenderAs} />}
         </DatabaseSearchContextProvider>
       </Wrapper>
     </ViewContextProvider>

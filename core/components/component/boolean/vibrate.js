@@ -4,8 +4,7 @@ const BooleanVibrate = (props) => {
   const vibrate = useCallback((currentProps) => {
     if (!navigator.vibrate) return;
     const { atState, pattern } = currentProps.model;
-    if (currentProps.value === atState)
-      navigator.vibrate(pattern ? JSON.parse(pattern) : 300);
+    if (currentProps.value === atState) navigator.vibrate(pattern ? JSON.parse(pattern) : 300);
   }, []);
 
   useEffect(() => {

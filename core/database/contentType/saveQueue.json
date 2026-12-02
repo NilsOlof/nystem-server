@@ -1,0 +1,58 @@
+{
+  "name": "Save queue",
+  "machinename": "saveQueue",
+  "storage": "client",
+  "item": [
+    { "id": "contentType", "text": "Content type", "type": "text" },
+    { "id": "data", "text": "Data", "type": "group", "item": [] },
+    { "id": "path", "text": "Path", "type": "text" },
+    { "id": "doneAt", "text": "Done at", "type": "date" }
+  ],
+  "views": [
+    {
+      "name": "list",
+      "item": [
+        { "type": "database", "format": "search", "sortby": [{ "id": "_crdate" }] },
+        {
+          "type": "viewList",
+          "className": ["flex", "flex-col", "gap-1"],
+          "item": [
+            {
+              "type": "viewLink",
+              "format": "dynamicFields",
+              "href": "{path}",
+              "className": ["flex", "items-center", "gap-2", "rounded", "px-2", "py-1", "hover:bg-gray-700"],
+              "item": [
+                {
+                  "type": "date",
+                  "id": "_crdate",
+                  "format": "view",
+                  "dateFormat": "time",
+                  "className": ["text-gray-400"]
+                },
+                { "type": "text", "id": "contentType", "className": ["text-gray-400"] },
+                {
+                  "type": "group",
+                  "id": "data",
+                  "className": ["flex-grow", "truncate"],
+                  "item": [{ "type": "text", "id": "data.name" }]
+                },
+                {
+                  "type": "conditional",
+                  "item": [{ "type": "viewText", "text": "Deleted", "className": ["text-red-400"] }],
+                  "condition": [["data.deleted", "true"]]
+                },
+                {
+                  "type": "conditional",
+                  "item": [{ "type": "viewText", "text": "Synced", "className": ["text-green-400"] }],
+                  "itemNot": [{ "type": "viewText", "text": "Waiting", "className": ["text-amber-400"] }],
+                  "condition": [["doneAt", "true"]]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

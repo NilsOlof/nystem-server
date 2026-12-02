@@ -15,20 +15,14 @@ export default async (app) => {
         if (!fs.existsSync(path)) return false;
         const stTime = performance.now();
         const data = JSON.parse(fs.readFileSync(path, "utf8"));
-        console.log(
-          `load ${path} ${(performance.now() - stTime).toFixed(2)}ms`,
-        );
+        console.log(`load ${path} ${(performance.now() - stTime).toFixed(2)}ms`);
         return data;
       } catch (e) {
         return false;
       }
     };
 
-    let data =
-      load(`${path}0.json`) ||
-      load(`${path}1.json`) ||
-      load(`${path}.json`) ||
-      deFaultVal;
+    let data = load(`${path}0.json`) || load(`${path}1.json`) || load(`${path}.json`) || deFaultVal;
 
     const saveFile = async () => {
       const stTime = performance.now();
@@ -42,29 +36,25 @@ export default async (app) => {
 
       await fs.writeFile(`${path}${is0}.json`, stringify(data));
 
-      if (await fs.exists(`${path}${is0 ? 0 : 1}.json`))
-        await fs.unlink(`${path}${is0 ? 0 : 1}.json`);
+      if (await fs.exists(`${path}${is0 ? 0 : 1}.json`)) await fs.unlink(`${path}${is0 ? 0 : 1}.json`);
 
       console.log(
-        `Save ${path} ${data.length} ${(stTimePost - stTime).toFixed(2)}ms ${(
-          performance.now() - stTimePost
-        ).toFixed(2)}ms`,
+        `Save ${path} ${data.length} ${(stTimePost - stTime).toFixed(2)}ms ${(performance.now() - stTimePost).toFixed(
+          2,
+        )}ms`,
       );
     };
     app.on("exit", -50, async () => {
       if (delayTimer30 || delayTimer3) await saveFile();
     });
 
-    const save = (newData) => {
-      if (newData instanceof Array) data = [...newData];
-      else data = newData;
-
+    const save = () => {
       if (delayTimer30) clearTimeout(delayTimer3);
       else {
         delayTimer3 = setTimeout(saveFile, 3000);
         delayTimer30 = setTimeout(saveFile, 30000);
       }
     };
-    return { get: () => data, save, delete: save };
+    return { get: () => data, save, delete: save, saveFile };
   };
 };

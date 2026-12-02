@@ -76,7 +76,7 @@ export default (app) => {
       clearInterval(connectionCheck);
       webSocket.close();
       if (timer === -1) timer = false;
-      if (!timer) setOpenTimer(0, Math.min(60, delay * 2 || add));
+      if (!timer) setOpenTimer(0, failedOpens ? Math.min(60, delay * 2 || add) : 0);
       if (connectionCheck) {
         connection.off("emit", sendSocket);
         Object.entries(callbacks).forEach(([callbackClient, { resolve, type }]) => {

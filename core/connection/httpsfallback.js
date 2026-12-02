@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 const cookieName = "requesttoken";
 const maxIdle = 1000 * 60 * 60 * 24;
 const maxTokens = 10000;
+const maxTabs = 20;
 
 export default (app) => {
   app.on("start", (app) => {
@@ -36,12 +37,20 @@ export default (app) => {
       return token && tokens[token] ? token : undefined;
     };
 
+    const pruneTabs = (tabs) => {
+      for (const [tab, queue] of tabs) if (!queue.wake && Date.now() - queue.received > 60000) tabs.delete(tab);
+    };
+
     app.connection.on("emit", (data) => {
-      const queue = queues[data.id];
-      if (!queue?.received || Date.now() - queue.received > 60000) return;
-      if (queue.messages.length >= 1000) queue.messages.shift();
-      queue.messages.push(data);
-      queue.wake?.();
+      const tabs = queues[data.id];
+      if (!tabs) return;
+      pruneTabs(tabs);
+      if (!tabs.size) return;
+      for (const queue of tabs.values()) {
+        if (queue.messages.length >= 1000) queue.messages.shift();
+        queue.messages.push(data);
+        queue.wake?.();
+      }
       return { ...data, missing: false };
     });
 
@@ -86,13 +95,16 @@ export default (app) => {
       if ((req.body === "{}" || ["login", "receive"].includes(event?.type)) && !token) {
         const active = Object.keys(tokens);
         if (active.length >= maxTokens) {
-          const oldest = active.reduce((a, b) => (tokens[a].used <= tokens[b].used ? a : b));
+          const anonymous = active.filter((key) => !tokens[key].loggedIn);
+          const oldest = (anonymous.length ? anonymous : active).reduce((a, b) =>
+            tokens[a].used <= tokens[b].used ? a : b,
+          );
           delete queues[tokens[oldest].requestId];
           delete tokens[oldest];
         }
         token = randomBytes(32).toString("hex");
         tokens[token] = { requestId: id };
-        queues[id] = { messages: [] };
+        queues[id] = new Map();
         const secure = app.settings.client.secure || req.headers?.["x-forwarded-proto"] === "https";
         headers["Set-Cookie"] = `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Strict${secure ? "; Secure" : ""}`;
       }
@@ -104,9 +116,31 @@ export default (app) => {
       }
 
       if (event?.type === "receive") {
-        const queue = queues[tokens[token].requestId];
-        queue.wake?.();
-        queue.received = Date.now();
+        const tabs = queues[tokens[token].requestId];
+        const tab = String(event.tab);
+        pruneTabs(tabs);
+        if (!tabs.has(tab)) {
+          if (tabs.size >= maxTabs) {
+            const timer = setTimeout(() => {
+              cancelPolls.delete(id);
+              app.file.event("response", {
+                id,
+                headers,
+                data: JSON.stringify({ type: "receive", error: "Too many tabs" }),
+                statusCode: 429,
+                closed: true,
+              });
+            }, 25000);
+            cancelPolls.set(id, () => {
+              clearTimeout(timer);
+              cancelPolls.delete(id);
+            });
+            return;
+          }
+          tabs.set(tab, { messages: [] });
+        }
+        const queue = tabs.get(tab);
+        if (event.tab !== undefined) queue.wake?.();
         const respond = () => {
           cancelPolls.get(id)?.();
           queue.received = Date.now();
@@ -118,13 +152,14 @@ export default (app) => {
             closed: true,
           });
         };
-        if (queue.messages.length) respond();
+        if (!queue.received || queue.messages.length) respond();
         else {
+          queue.received = Date.now();
           const timer = setTimeout(respond, 25000);
           queue.wake = respond;
           cancelPolls.set(id, () => {
             clearTimeout(timer);
-            queue.wake = undefined;
+            if (queue.wake === respond) queue.wake = undefined;
             cancelPolls.delete(id);
           });
         }
@@ -137,9 +172,12 @@ export default (app) => {
         return;
       }
       const result = await app.connection.event(query.type, query);
-      if (query.type === "logout" && token) {
+      if (query.type === "logout" && tokens[token]) {
         delete queues[tokens[token].requestId];
         delete tokens[token];
+      } else if (["login", "loginToken"].includes(query.type) && tokens[token]) {
+        const { session } = await app.session.add({ id: tokens[token].requestId });
+        tokens[token].loggedIn = !!session;
       }
 
       app.file.event("response", { id, headers, data: JSON.stringify(result), closed: true });

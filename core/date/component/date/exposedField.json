@@ -1,19 +1,36 @@
 {
   "item": [
+    { "type": "text", "id": "text", "text": "Text" },
     {
-      "type": "text",
-      "id": "id",
-      "text": "Id"
+      "type": "select",
+      "id": "direction",
+      "text": "Direction",
+      "inline": true,
+      "render": "button",
+      "option": [
+        { "_id": "from", "text": "From" },
+        { "_id": "to", "text": "To" }
+      ],
+      "limit": 1
     },
+    { "type": "text", "id": "saveId", "text": "URL id" },
+    { "type": "gridselect", "id": "className", "text": "Class" },
     {
-      "type": "text",
-      "id": "text",
-      "text": "Text"
+      "id": "inputFormat",
+      "text": "Input component",
+      "type": "componentSelect",
+      "limit": 1,
+      "inline": true,
+      "default": "input"
     },
+    { "type": "text", "id": "text", "text": "Text" },
+    { "type": "text", "id": "saveId", "text": "Save id" },
     {
-      "type": "gridselect",
-      "id": "className",
-      "text": "Class"
+      "type": "switchButtons",
+      "item": [
+        { "text": "No label", "type": "boolean", "id": "nolabel" },
+        { "text": "UTC", "type": "boolean", "id": "utc" }
+      ]
     }
   ]
 }

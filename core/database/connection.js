@@ -25,7 +25,6 @@ export default (app) => {
       const data = await app.session.add(event);
       query.session = data.session;
       query.requestId = data.id;
-      // Role comes only from the server side session, never from the client
       query.role = data.session?.role || "";
       query = await collection[event.action](query);
 

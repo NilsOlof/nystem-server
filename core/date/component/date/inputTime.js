@@ -24,7 +24,7 @@ const DateInputTime = ({ model, focus, setValue, value }) => {
   }, [value]);
 
   return (
-    <Wrapper className="flex">
+    <Wrapper className="flex items-center">
       <Input
         placeholder={app.t("Time")}
         className={["w-20", inputClassName]}
@@ -33,6 +33,7 @@ const DateInputTime = ({ model, focus, setValue, value }) => {
         onChange={(value) => setInputVal(value)}
         disabled={disabled}
         type="text"
+        inputMode="numeric"
         focus={focus}
         onBlur={() => {
           if (!inputVal) return;

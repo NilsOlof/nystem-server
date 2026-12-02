@@ -1,0 +1,7 @@
+{
+  "item": [
+    { "type": "gridselect", "id": "className", "text": "Class" },
+    { "type": "gridselect", "id": "classNameIcon", "text": "Icon class" },
+    { "type": "text", "id": "renderIn", "text": "Render in element (CSS selector)" }
+  ]
+}

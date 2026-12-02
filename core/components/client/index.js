@@ -1,6 +1,14 @@
 import ReactDOM from "react-dom/client";
-import { createElement } from "react";
+import { createElement, useEffect } from "react";
 import * as components from "nystem-components";
+
+// React's root render returns before lazy Index has mounted.
+const LoadingReady = ({ app, component }) => {
+  useEffect(() => {
+    app.event("pageLoading", { visible: false });
+  }, [app]);
+  return createElement(components[component], {});
+};
 
 let base = document.getElementById("root");
 
@@ -12,13 +20,14 @@ if (!base) {
 
 export default (app) => {
   const loadDom = async () => {
-    const { renderer, component, element } = await app.event(
-      "getElementContext",
-      { renderer: ReactDOM, component: "Index", element: base },
-    );
+    const { renderer, component, element } = await app.event("getElementContext", {
+      renderer: ReactDOM,
+      component: "Index",
+      element: base,
+    });
 
     if (!app.domRoot) app.domRoot = renderer.createRoot(element);
-    app.domRoot.render(createElement(components[component], {}));
+    app.domRoot.render(createElement(LoadingReady, { app, component }));
   };
 
   app.on("loaded", loadDom);

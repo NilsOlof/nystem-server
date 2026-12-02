@@ -11,13 +11,11 @@ const RouterRedirect = ({ model, view, path, ...rest }) => {
 
         if (p1 === "_language") return app.settings.lang;
 
-        if (p1.startsWith("params."))
-          return view.params[p1.replace("params.", "")];
+        if (p1.startsWith("params.")) return view.params[p1.replace("params.", "")];
 
         if (p1 === "id") return view.id;
 
-        if (p1.indexOf("baseView.") !== 0)
-          return view.getValue(p1.replace("..", path));
+        if (p1.indexOf("baseView.") !== 0) return view.getValue(p1.replace("..", path));
 
         p1 = p1.replace("baseView.", "");
         return view.baseView.getValue(p1.replace("..", path));

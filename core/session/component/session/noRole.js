@@ -14,6 +14,7 @@ const SessionNoRole = ({ model = {}, children, path, className }) => {
 
     app.on("logout", check);
     app.on("login", check);
+    check();
 
     return () => {
       app.off("login", check);

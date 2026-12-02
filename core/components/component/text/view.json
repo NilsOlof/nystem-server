@@ -1,10 +1,6 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
     {
       "id": "renderAs",
       "text": "Render as",
@@ -16,22 +12,10 @@
     {
       "type": "switchButtons",
       "item": [
-        {
-          "text": "Hide if empty",
-          "type": "boolean",
-          "id": "hideIfEmpty"
-        },
-        {
-          "text": "Title",
-          "type": "boolean",
-          "id": "title"
-        }
+        { "text": "Hide if empty", "type": "boolean", "id": "hideIfEmpty" },
+        { "text": "Title", "type": "boolean", "id": "title" }
       ]
     },
-    {
-      "type": "text",
-      "id": "fallback",
-      "text": "Fallback text"
-    }
+    { "type": "text", "id": "fallback", "text": "Fallback text" }
   ]
 }

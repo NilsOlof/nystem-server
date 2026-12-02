@@ -10,25 +10,45 @@ export default async (app) => {
     `${app.__dirname}/data`;
 
   app.database.on("init", async ({ collection, db, contentType }) => {
-    if (["memory"].includes(contentType.storage)) return;
+    if (db.worker || contentType.storage === "memory") return;
 
     const dbFile = ["module"].includes(contentType.storage)
       ? `${app.__dirname}/module/${contentType.module}/db/${contentType.machinename}`
       : `${dbFileBase}/db/${contentType.machinename}db`;
 
-    const storage = app[contentType.storage]
-      ? app[contentType.storage](dbFile, [])
+    let storageName = contentType.storage;
+    if ([storageName].flat()[0] === "rust") {
+      console.error(`[database] Rust storage is not available for ${contentType.machinename}, using eventStorageFile`);
+      storageName = "eventStorageFile";
+    }
+
+    const storage = app[storageName]
+      ? app[storageName](dbFile, [], { collection, db, contentType })
       : app.debounceStorageFile(dbFile, []);
+    db.storage = storage;
 
-    collection.on("save", -900, (query) =>
-      query.data ? storage.save(db.dbArray, query.data) : undefined,
-    );
-    collection.on("delete", -900, (query) =>
-      query.data ? storage.delete(db.dbArray, query.id) : undefined,
-    );
+    collection.on("save", -900, async (query) => {
+      if (!query.data) return;
+      try {
+        await storage.save(query.data);
+      } catch (error) {
+        return { ...query, data: false, error: error.message };
+      }
+    });
+    collection.on("delete", -900, async (query) => {
+      if (!query.data) return;
+      try {
+        await storage.delete(query.id);
+      } catch (error) {
+        return { ...query, data: false, error: error.message };
+      }
+    });
+    collection.on("saveFile", () => storage.saveFile?.());
 
-    collection.on("init", 1000, (query) => {
-      db.dbArray = storage.get();
+    collection.on("init", 1000, async (query) => {
+      await storage.ready;
+      const data = storage.get();
+      if (data !== undefined) db.dbArray = data;
     });
   });
 };

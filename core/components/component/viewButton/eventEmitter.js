@@ -1,26 +1,14 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import app from "nystem";
-import { Button, Wrapper, ContentTypeRender } from "nystem-components";
+import { Button, Wrapper, ContentTypeRender, TextErrorDot } from "nystem-components";
 
 const EventButton = ({ model, view, sendEvent }) => {
   const buttonStates = useMemo(
     () => ({
-      default: {
-        text: model.text ? model.text : "Send",
-        type: model.btnType ? model.btnType : "secondary",
-      },
-      confirm: {
-        text: "Are you sure?",
-        type: "danger",
-      },
-      saving: {
-        text: "Sending ...",
-        type: "warning",
-      },
-      success: {
-        text: "Sent",
-        type: "success",
-      },
+      default: { text: model.text ? model.text : "Send", type: model.btnType ? model.btnType : "secondary" },
+      confirm: { text: "Are you sure?", type: "danger" },
+      saving: { text: "Sending ...", type: "warning" },
+      success: { text: "Sent", type: "success" },
     }),
     [model.btnType, model.text],
   );
@@ -29,6 +17,8 @@ const EventButton = ({ model, view, sendEvent }) => {
   const [savedTimer, setSavedTimer] = useState(false);
   const [activeKeySaveView, setActiveKeySaveView] = useState(false);
   const [error, setError] = useState(false);
+
+  useEffect(() => () => savedTimer && clearTimeout(savedTimer), [savedTimer]);
 
   const handleSubmit = useCallback(
     async (event) => {
@@ -46,12 +36,19 @@ const EventButton = ({ model, view, sendEvent }) => {
         setSavedTimer(setTimeout(() => setButton(buttonStates.default), 1000));
       } else {
         setButton(buttonStates.saving);
+        setError(false);
 
-        const data = await sendEvent();
-        setButton(buttonStates.success);
-        setSavedTimer(setTimeout(() => setButton(buttonStates.default), 1000));
+        try {
+          const data = await sendEvent();
+          if (data?.error) throw new Error(data.error);
+          setButton(buttonStates.success);
+          setSavedTimer(setTimeout(() => setButton(buttonStates.default), 1000));
 
-        if (data.redirectToPath) app.router.click(data.redirectToPath);
+          if (data.redirectToPath) app.router.click(data.redirectToPath);
+        } catch (error) {
+          setButton(buttonStates.default);
+          setError(error?.message || "Request failed");
+        }
       }
     },
     [button, buttonStates, model, sendEvent, view],
@@ -76,7 +73,6 @@ const EventButton = ({ model, view, sendEvent }) => {
     }
 
     return () => {
-      if (savedTimer) clearTimeout(savedTimer);
       if (model.saveOnKey) {
         view.off("submit", handleSubmit);
         view.off("change", activateKeySaveView);
@@ -84,7 +80,7 @@ const EventButton = ({ model, view, sendEvent }) => {
         app.off("inactivateKeySaveView", inactivateKeySaveView);
       }
     };
-  }, [activeKeySaveView, handleSubmit, model.saveOnKey, savedTimer, view]);
+  }, [activeKeySaveView, handleSubmit, model.saveOnKey, view]);
 
   return (
     <>
@@ -93,10 +89,13 @@ const EventButton = ({ model, view, sendEvent }) => {
         className={model.className}
         type={model.btnType}
         size={model.size}
+        icon={model.icon}
+        title={model.icon ? model.text : undefined}
+        disabled={button === buttonStates.saving}
       >
         {app.t(button.text)}
       </Button>
-      {error}
+      {error && <TextErrorDot model={{ className: ["ml-2", "align-middle"] }} value={error} />}
     </>
   );
 };
@@ -111,11 +110,9 @@ const ViewButtonEventEmitter = ({ model, view, path }) => {
     return val.replace(/\{([a-z_.0-9]+)\}/gim, (str, p1) => {
       if (p1 === "id") return view.id;
 
-      if (p1.indexOf("params.") === 0)
-        return view.params[p1.replace("params.", "")];
+      if (p1.indexOf("params.") === 0) return view.params[p1.replace("params.", "")];
 
-      if (p1.indexOf("baseView.") !== 0)
-        return view.getValue(p1.replace("..", path));
+      if (p1.indexOf("baseView.") !== 0) return view.getValue(p1.replace("..", path));
 
       p1 = p1.replace("baseView.", "");
       return view.baseView.getValue(p1.replace("..", path));
@@ -131,9 +128,7 @@ const ViewButtonEventEmitter = ({ model, view, path }) => {
   const [active, setActive] = useState(false);
 
   const emitterByType = {
-    connection: {
-      event: (type, data) => app.connection.emit({ type, ...data }),
-    },
+    connection: { event: (type, data) => app.connection.emit({ type, ...data }), on: () => {}, off: () => {} },
     view: view,
     baseView: view.baseView,
     baseViewBaseView: view.baseView?.baseView,
@@ -146,14 +141,11 @@ const ViewButtonEventEmitter = ({ model, view, path }) => {
     let sendData = { event: model.subEvent, contentType: view.contentType };
 
     if (!active) {
-      sendData = {
-        ...sendData,
-        ...(pick(model.fields) || { value: view.value }),
-      };
+      sendData = { ...sendData, ...(pick(model.fields) || { value: view.value }) };
     }
 
     const data = await emitter.event(model.event, sendData);
-    console.log(data);
+    if (!data.error && model.refreshEvent) await view.event(model.refreshEvent);
     if (model.inactiveClass || model.activeClass) setActive(!active);
     if (data.redirectURL) goto(data.redirectURL);
     if (data.redirectURLHref) window.location.href = data.redirectURLHref;
@@ -163,7 +155,7 @@ const ViewButtonEventEmitter = ({ model, view, path }) => {
   sendRef.current = sendEvent;
 
   useEffect(() => {
-    if (!emitter.on && !model.onLoad) return;
+    if (!emitter.on) return;
 
     const send = () => {
       sendRef.current();
@@ -188,19 +180,13 @@ const ViewButtonEventEmitter = ({ model, view, path }) => {
   if (model.item)
     return (
       <Wrapper
-        className={[
-          model.className,
-          active && model.activeClass,
-          !active && model.inactiveClass,
-        ]}
+        className={[model.className, active && model.activeClass, !active && model.inactiveClass]}
         onClick={sendEvent}
       >
         <ContentTypeRender path={path} items={model.item} />
       </Wrapper>
     );
 
-  return (
-    <EventButton model={model} view={view} path={path} sendEvent={sendEvent} />
-  );
+  return <EventButton model={model} view={view} path={path} sendEvent={sendEvent} />;
 };
 export default ViewButtonEventEmitter;

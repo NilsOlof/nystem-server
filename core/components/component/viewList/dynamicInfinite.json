@@ -1,40 +1,14 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "searchDelay",
-      "text": "Search delay",
-      "type": "int"
-    },
-    {
-      "id": "slotUpdateDelay",
-      "text": "Slot update delay",
-      "type": "int"
-    },
-    {
-      "id": "slotLimit",
-      "text": "Slot limit",
-      "type": "int"
-    },
-    {
-      "id": "slotMinHeight",
-      "text": "Slot min height",
-      "type": "int"
-    },
-    {
-      "id": "clearHeightOnUpdate",
-      "text": "Clear height on update",
-      "type": "boolean"
-    },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "searchDelay", "text": "Search delay", "type": "int" },
+    { "id": "slotUpdateDelay", "text": "Slot update delay", "type": "int" },
+    { "id": "slotLimit", "text": "Slot limit", "type": "int" },
+    { "id": "slotMinHeight", "text": "Slot min height", "type": "int" },
+    { "id": "clearHeightOnUpdate", "text": "Clear height on update", "type": "boolean" },
+    { "id": "loadingClassName", "text": "Loading class", "type": "gridselect" },
+    { "id": "loadingCount", "text": "Loading count", "type": "int" },
+    { "text": "Loading items", "id": "loadingItem", "type": "viewCreator" },
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

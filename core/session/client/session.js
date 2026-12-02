@@ -7,14 +7,13 @@ export default (app) => {
 
   app.on("init", -1, async () => {
     function loginEvent(user) {
-      if (JSON.stringify(user) === JSON.stringify(session.user)) return;
-
-      try {
-        app.storage.setItem({ id: `session`, value: user });
-        // eslint-disable-next-line no-empty
-      } catch (e) {}
+      if (typeof user.role === "string") user.role = [user.role];
+      if (JSON.stringify(user) !== JSON.stringify(session.user)) {
+        try {
+          app.storage.setItem({ id: `session`, value: user });
+        } catch (e) {}
+      }
       session.user = user;
-      if (typeof session.user.role === "string") session.user.role = [session.user.role];
       app.event("login", user);
     }
 
@@ -59,13 +58,16 @@ export default (app) => {
       app.event("clearCacheAndReload");
     });
 
-    const { value: userStore } = await app.storage.getItem({ id: `session` });
-    session.user = userStore;
-
     app.connection.on("connection", 50, async ({ connected }) => {
       if (connected && session.user) await session.login(session.user);
     });
 
-    if (app.connection.connected && session.user) await session.login(session.user);
+    const { value: userStore } = await app.storage.getItem({ id: `session` });
+    if (!session.user && userStore) {
+      session.user = userStore;
+      if (typeof session.user.role === "string") session.user.role = [session.user.role];
+      app.event("login", session.user);
+    }
+    if (session.user && app.connection.connected) await session.login(session.user);
   });
 };

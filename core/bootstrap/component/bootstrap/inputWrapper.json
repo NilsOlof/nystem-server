@@ -1,30 +1,9 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "text",
-      "text": "Text",
-      "type": "text"
-    },
-    {
-      "text": "Label class",
-      "type": "gridselect",
-      "id": "classNameLabel"
-    },
-    {
-      "text": "Input class",
-      "type": "gridselect",
-      "id": "classNameInput"
-    },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "text", "text": "Text", "type": "text" },
+    { "text": "Label class", "type": "gridselect", "id": "classNameLabel" },
+    { "text": "Input class", "type": "gridselect", "id": "classNameInput" },
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

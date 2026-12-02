@@ -3,8 +3,8 @@ const getKey = (data) => JSON.stringify(data);
 export default (app) => {
   if (app.settings.noClientCache) return;
 
-  app.database.on("init", ({ collection, db }) => {
-    if (collection.contentType.noClientCache) return;
+  app.database.on("init", ({ collection, db, memdb }) => {
+    if (!memdb || collection.contentType.noClientCache) return;
 
     const insertItem = (item) => {
       const { dbIndex, dbArray } = db;
@@ -37,7 +37,8 @@ export default (app) => {
       return { ...query, inCache };
     });
     collection.on("search", -1000, (query) => {
-      if (!query.data || allInCache) return;
+      // Offline and failed requests use local results and do not prove the cache is complete.
+      if (!query.data || allInCache || query.offline || query.error) return;
 
       allInCache = query.count > query.searchTotal && query.searchTotal === query.total;
 

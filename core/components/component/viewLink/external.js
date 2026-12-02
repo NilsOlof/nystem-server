@@ -18,17 +18,10 @@ const ViewLinkExternal = ({ view, path, model }) => {
       </Link>
     );
 
-  if (!/https?:\/\//im.test(link) && !link.startsWith("mailto:"))
-    link = `https://${link}`;
+  if (!/https?:\/\//im.test(link) && !link.startsWith("mailto:")) link = `https://${link}`;
 
   return (
-    <Wrapper
-      className={className}
-      href={link}
-      target="_blank"
-      renderAs="a"
-      rel="noopener"
-    >
+    <Wrapper className={className} href={link} target="_blank" renderAs="a" rel="noopener">
       <ContentTypeRender path={path} items={item} />
     </Wrapper>
   );

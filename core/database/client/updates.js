@@ -1,5 +1,5 @@
 export default (app) => {
-  app.database.on("init", ({ collection, db }) => {
+  app.database.on("init", ({ collection, db, memdb }) => {
     let ids = [];
     const updateSearch = {};
     const updateGet = {};
@@ -52,26 +52,31 @@ export default (app) => {
       if (!ids.includes(query.id)) ids.push(query.id);
     });
 
-    const delItem = (id) => {
-      // Not working, strange...
-      // dbArray.splice(dbArray.indexOf(dbIndex[id]),1);
-      db.dbArray = db.dbArray.filter((i) => i._id !== id);
-      delete db.dbIndex[id];
-    };
+    if (memdb) {
+      const delItem = (id) => {
+        db.dbArray = db.dbArray.filter((i) => i._id !== id);
+        delete db.dbIndex[id];
+      };
 
-    collection.on("update", (query) => {
-      if (query.offline) return;
+      collection.on("update", (query) => {
+        if (query.offline) return;
 
-      if (query.ids && query.ids.length < 500) {
-        query.ids.forEach(delItem);
+        if (query.ids && query.ids.length < 500) {
+          query.ids.forEach(delItem);
+          return;
+        }
 
-        return;
-      }
+        db.dbArray = [];
+        db.dbIndex = {};
+        return { ...query, cacheCleared: true };
+      });
 
-      db.dbArray = [];
-      db.dbIndex = {};
-      return { ...query, cacheCleared: true };
-    });
+      collection.on("updates", 1000, () => {
+        const i = db.dbArray.length - 1;
+        if (i === -1 || !db.dbArray[i]._chdate) return;
+        return { date: db.dbArray[i]._chdate };
+      });
+    }
 
     collection.on("update", -1000, ({ ids, offline, cacheCleared }) => {
       Object.values(updateSearch).forEach((query) => collection.search({ ...query, data: false, onData: false }));
@@ -87,14 +92,6 @@ export default (app) => {
       if (!offline) collection.event("saveStorage", { ids, cacheCleared });
     });
 
-    collection.on("updates", 1000, () => {
-      const { dbArray } = db;
-      const i = dbArray.length - 1;
-
-      if (i === -1 || !dbArray[i]._chdate) return;
-
-      return { date: dbArray[i]._chdate };
-    });
-    collection.on("updates", -1000, collection.update);
+    collection.on("updates", -1000, (query) => (query.error ? undefined : collection.update(query)));
   });
 };

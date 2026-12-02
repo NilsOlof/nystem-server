@@ -2,7 +2,7 @@ import { InputWrapper, useValidator, Icon, Wrapper } from "nystem-components";
 import moment from "my-moment";
 import validate from "./validate";
 
-const dateFormat = "YYYY-MM-DD HH:mm:ss";
+const dateFormat = "YYYY-MM-DD HH:mm";
 
 const DateDefaultInput = ({ model, setValue, value, view }) => {
   const { dateType = ["date", "time"] } = model;
@@ -16,9 +16,7 @@ const DateDefaultInput = ({ model, setValue, value, view }) => {
           value={value ? moment(value).format(dateFormat) : ""}
           maxLength={length}
           onChange={(e) => {
-            setValue(
-              e.target.value ? moment(e.target.value).valueOf() : undefined,
-            );
+            setValue(e.target.value ? moment(e.target.value).valueOf() : undefined);
             setValidated();
           }}
           type={dateType.includes("time") ? "datetime-local" : "date"}

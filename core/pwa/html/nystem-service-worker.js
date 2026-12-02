@@ -17,7 +17,8 @@ const init = () => {
 
   const selectRange = async (res, request) => {
     const range = request.headers.get("range");
-    const pos = range && Number(/^bytes\=(\d+)\-$/g.exec(range)[1]);
+    // Other range forms get the whole cached response, which browsers accept.
+    const pos = range && Number(/^bytes=(\d+)-$/.exec(range)?.[1]);
 
     if (!pos) return res;
     const ab = await res.arrayBuffer();
@@ -26,9 +27,9 @@ const init = () => {
       status: 206,
       statusText: "Partial Content",
       headers: [
-        ["Content-Type", "video/mpeg"],
+        ["Content-Type", res.headers.get("Content-Type")],
         ["Content-Range", `bytes ${pos}-${ab.byteLength - 1}/${ab.byteLength}`],
-        ["Content-Length", ab.byteLength],
+        ["Content-Length", ab.byteLength - pos],
       ],
     });
   };
@@ -48,12 +49,19 @@ const init = () => {
       path.endsWith(".mp3") ||
       path.endsWith(".m4a") ||
       path.startsWith("/feed/") ||
+      path === "/api/feeds" ||
+      path.startsWith("/api/feeds/") ||
+      // Media is streamed in ranges and private media URLs carry tokens, so it is never cached here.
+      path.startsWith("/audio/") ||
+      path.startsWith("/video/") ||
+      // The fileManager image loader fetches and caches images itself. Private image URLs carry one-time tokens.
+      (path.startsWith("/image/") && (request.destination === "" || path.startsWith("/image/secure/"))) ||
       path.startsWith("/spotify") ||
       self.location.hostname !== hostname
     )
       return;
 
-    if (host === hostname && !/\/[^/]+\.[a-z0-9]+$/im.test(pathname.toString()))
+    if (host === hostname && !path.startsWith("/files/") && !/\/[^/]+\.[a-z0-9]+$/im.test(pathname.toString()))
       pathname = "/index.html";
     else pathname = request.url;
 
@@ -68,9 +76,9 @@ const init = () => {
           const response = await fetch(request);
 
           if (
-            response.headers.get("Cache-Control") !==
-              "max-age=0, must-revalidate" &&
+            response.headers.get("Cache-Control") !== "max-age=0, must-revalidate" &&
             response.status !== 206 &&
+            !/^attachment\b/i.test(response.headers.get("Content-Disposition") || "") &&
             response.status < 300
           )
             cache.put(pathname, response.clone());
@@ -78,7 +86,7 @@ const init = () => {
           return response;
         } catch (e) {
           console.log("Fetch failed", e, pathname);
-          return "Page not found";
+          return Response.error();
         }
       })(),
     );

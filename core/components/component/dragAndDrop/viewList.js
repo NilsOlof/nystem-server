@@ -1,13 +1,8 @@
 import { useEffect, useState, useContext, useRef, useMemo } from "react";
-import {
-  DatabaseSearchContext,
-  Wrapper,
-  ContentTypeRender,
-  ContentTypeView,
-} from "nystem-components";
+import { DatabaseSearchContext, Wrapper, ContentTypeRender, ContentTypeView } from "nystem-components";
 import app from "nystem";
 import { Droppable, Draggable } from "./myDnd";
-import { DragAndDropListContext } from "./list";
+import DragAndDropListContext from "./listContext";
 
 const DragAndDropViewList = ({ model, view }) => {
   const [droppableId] = useState(app.uuid());
@@ -37,9 +32,7 @@ const DragAndDropViewList = ({ model, view }) => {
       result.source.value = value[result.source.index];
       result.source.type = valueType;
       result.source.contentType = view.contentType;
-      result.source.uuid = result.ctrlKey
-        ? app.uuid()
-        : ids.current[result.source.index];
+      result.source.uuid = result.ctrlKey ? app.uuid() : ids.current[result.source.index];
     };
 
     app.on("dragAndDropOnDragEnd", 100, onDragEndAddValue);
@@ -78,27 +71,12 @@ const DragAndDropViewList = ({ model, view }) => {
   return (
     <Droppable droppableId={droppableId} type={valueType}>
       {(provided) => (
-        <Wrapper
-          className={className}
-          {...provided.droppableProps}
-          ref={provided.innerRef}
-        >
+        <Wrapper className={className} {...provided.droppableProps} ref={provided.innerRef}>
           {value.map((item, index) => (
-            <Draggable
-              key={getId(index)}
-              draggableId={getId(index)}
-              index={index}
-              minHeight={model.minHeight}
-            >
+            <Draggable key={getId(index)} draggableId={getId(index)} index={index} minHeight={model.minHeight}>
               {(provided) => (
-                <Wrapper
-                  ref={provided.innerRef}
-                  {...provided.draggableProps}
-                  style={provided.draggableProps.style}
-                >
-                  <DragAndDropListContext.Provider
-                    value={provided.dragHandleProps}
-                  >
+                <Wrapper ref={provided.innerRef} {...provided.draggableProps} style={provided.draggableProps.style}>
+                  <DragAndDropListContext.Provider value={provided.dragHandleProps}>
                     {createItem(item)}
                   </DragAndDropListContext.Provider>
                 </Wrapper>

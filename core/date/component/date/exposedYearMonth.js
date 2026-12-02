@@ -1,68 +1,30 @@
 import { useState } from "react";
-import {
-  InputWrapper,
-  SelectInput,
-  useSearch,
-  useRouterQueryStore,
-} from "nystem-components";
+import { InputWrapper, SelectInput, useSearch, useRouterQueryStore } from "nystem-components";
 
-const modelYear = {
-  id: "year",
-  option: [1200],
-  render: "button",
-  limit: 1,
-  text: "Year",
-};
+const modelYear = { id: "year", option: [1200], render: "button", limit: 1, text: "Year" };
 
 const months = Array.from({ length: 12 }, (e, i) =>
-  new Date(null, i + 1, null).toLocaleDateString("en", {
-    month: "short",
-  }),
+  new Date(null, i + 1, null).toLocaleDateString("en", { month: "short" }),
 );
-const modelMonth = {
-  id: "month",
-  option: months,
-  render: "button",
-  limit: 1,
-  text: "Month",
-};
+const modelMonth = { id: "month", option: months, render: "button", limit: 1, text: "Month" };
 
-const modelDay = {
-  id: "day",
-  option: [],
-  render: "button",
-  limit: 1,
-  text: "Day",
-};
+const modelDay = { id: "day", option: [], render: "button", limit: 1, text: "Day" };
 
 const daysInMonth = (year, month) => new Date(year, month, 0).getDate();
-const getArray = (from, to) =>
-  Array.from({ length: to - from }, (e, i) => parseInt(from, 10) + i);
+const getArray = (from, to) => Array.from({ length: to - from }, (e, i) => parseInt(from, 10) + i);
 
 const getDate = ({ utc, year, month = 0, day = 1 }) =>
   utc ? Date.UTC(year, month, day) : new Date(year, month, day).getTime();
 
-const addUTC = {
-  getFullYear: "getUTCFullYear",
-  getMonth: "getUTCMonth",
-  getDate: "getUTCDate",
-};
+const addUTC = { getFullYear: "getUTCFullYear", getMonth: "getUTCMonth", getDate: "getUTCDate" };
 
-const getByType = (utc, val, func) =>
-  val ? new Date(val)[utc ? addUTC[func] : func]() : undefined;
+const getByType = (utc, val, func) => (val ? new Date(val)[utc ? addUTC[func] : func]() : undefined);
 
 const DateExposedYearMonth = ({ model, view }) => {
-  const [years] = useState(
-    getArray(model.from, model.to || new Date().getFullYear() + 1),
-  );
+  const [years] = useState(getArray(model.from, model.to || new Date().getFullYear() + 1));
   const [from, setFrom] = useRouterQueryStore(model.saveIdFrom, "int");
   const [to, setTo] = useRouterQueryStore(model.saveIdTo, "int");
-  useSearch({
-    view,
-    id: model.id,
-    value: from && `>${from - 1}`,
-    noListen: true,
-  });
+  useSearch({ view, id: model.id, value: from && `>${from - 1}`, noListen: true });
   useSearch({ view, id: model.id, value: to && `<${to + 1}`, noListen: true });
 
   const { utc } = model;
@@ -103,17 +65,11 @@ const DateExposedYearMonth = ({ model, view }) => {
   return (
     <InputWrapper model={model}>
       <SelectInput
-        model={{
-          ...modelYear,
-          classNameInput: "yearExposedField",
-          option: years,
-        }}
+        model={{ ...modelYear, classNameInput: "yearExposedField", option: years }}
         value={year}
         setValue={setYear}
       />
-      {year && model.month && (
-        <SelectInput model={modelMonth} value={month} setValue={setMonth} />
-      )}
+      {year && model.month && <SelectInput model={modelMonth} value={month} setValue={setMonth} />}
       {month && model.day && (
         <SelectInput
           model={{

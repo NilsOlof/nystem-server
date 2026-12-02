@@ -32,8 +32,8 @@ export default (app) => {
         else if (p1 === "baseURL") val = baseURL();
         else if (p1 === "id") val = view.id;
         else if (p1 === "now") val = Date.now();
-        else if (p1.indexOf("params.") === 0)
-          val = view.params[p1.replace("params.", "")];
+        else if (p1 === "uuid") val = app.uuid();
+        else if (p1.indexOf("params.") === 0) val = view.params[p1.replace("params.", "")];
         else {
           let atView = view;
           while (p1.indexOf("baseView.") === 0) {
@@ -60,10 +60,7 @@ export default (app) => {
       for (const item in filter) {
         const oneFilter = {};
         const oneFilterIn = filter[item].and;
-        for (const i in oneFilterIn)
-          oneFilter[insertVal(oneFilterIn[i][0])] = insertVal(
-            oneFilterIn[i][1],
-          );
+        for (const i in oneFilterIn) oneFilter[insertVal(oneFilterIn[i][0])] = insertVal(oneFilterIn[i][1]);
         parsedfilter.$and.push(oneFilter);
       }
       return parsedfilter;
@@ -105,8 +102,7 @@ export default (app) => {
       const path = [];
       for (let i = 0; i < 200 && element.parentElement; i++) {
         for (let item = 0; item < element.parentElement.children.length; item++)
-          if (element.parentElement.children[item] === element)
-            path.unshift(`${item}.${element.tagName}`);
+          if (element.parentElement.children[item] === element) path.unshift(`${item}.${element.tagName}`);
         element = element.parentElement;
       }
       return path.join(".");
@@ -115,10 +111,7 @@ export default (app) => {
     document.addEventListener(
       "keydown",
       (e) => {
-        if (
-          e.keyCode === 83 &&
-          (navigator.platform.match("Mac") ? e.metaKey : e.ctrlKey)
-        ) {
+        if (e.keyCode === 83 && (navigator.platform.match("Mac") ? e.metaKey : e.ctrlKey)) {
           e.preventDefault();
           app.event("keypressSaveEvent");
         }

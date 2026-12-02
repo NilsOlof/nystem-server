@@ -1,11 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 
-const MultilinetextInputlist = ({
-  value: propValue = [],
-  limit,
-  setValue,
-  focus,
-}) => {
+const MultilinetextInputlist = ({ value: propValue = [], limit, setValue, focus }) => {
   const normalizeValue = (val) => {
     if (!Array.isArray(val)) val = [val];
     if (limit && val.length > limit) return [...val];

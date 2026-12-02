@@ -13,8 +13,7 @@ const ConnectionCssclass = ({ children, path, model }) => {
     };
   });
 
-  const connectionClass =
-    (connected ? model.onlineClass : model.offlineClass) || "";
+  const connectionClass = (connected ? model.onlineClass : model.offlineClass) || "";
 
   return (
     <Wrapper className={[model.className, connectionClass]}>

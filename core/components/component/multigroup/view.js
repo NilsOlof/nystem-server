@@ -1,8 +1,7 @@
 import { Wrapper, ContentTypeRender } from "nystem-components";
 import app from "nystem";
 
-const getId = (item, model) =>
-  item.id.replace(new RegExp(`^${model.id}.`, "i"), "");
+const getId = (item, model) => item.id.replace(new RegExp(`^${model.id}.`, "i"), "");
 
 const MultigroupView = ({ value, view, model, path }) => {
   const { className, rowClassName } = model;
@@ -21,9 +20,7 @@ const MultigroupView = ({ value, view, model, path }) => {
                 model,
                 viewFormat: view.viewFormat,
                 fn: ({ model: item }) =>
-                  item.id && item.id.indexOf(model.id) === 0
-                    ? { ...item, id: getId(item, model) }
-                    : item,
+                  item.id && item.id.indexOf(model.id) === 0 ? { ...item, id: getId(item, model) } : item,
               }).item
             }
           />

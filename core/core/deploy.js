@@ -31,9 +31,12 @@ const addPreload = (html) => {
 
 const runCommandExec = (command, env = {}) =>
   new Promise((resolve, reject) =>
-    exec(command, { env: { ...process.env, ...env } }, (error, stdout, stderr) =>
-      error ? reject(error) : resolve(stdout + stderr),
-    ),
+    exec(command, { env: { ...process.env, ...env } }, (error, stdout, stderr) => {
+      if (!error) return resolve(stdout + stderr);
+      console.error(`Command failed: ${command}`);
+      if (stdout || stderr) console.error([stdout.trimEnd(), stderr.trimEnd()].filter(Boolean).join("\n"));
+      reject(Object.assign(error, { stdout, stderr }));
+    }),
   );
 
 const runCommand = (commandLine, cwd) =>
@@ -49,7 +52,7 @@ const runCommand = (commandLine, cwd) =>
     };
 
     const proc = spawn(command, args, opts);
-    proc.on("exit", resolve);
+    proc.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`${commandLine} exited with code ${code}`))));
   });
 
 const runGitCommand = (command, env) =>
@@ -61,11 +64,12 @@ const folderAsUnix = process.platform === "win32" ? folder.replace(/\//g, "\\") 
 
 const settings = JSON.parse(fs.readFileSync(`${dirname}/data/host.json`, "utf8"));
 const { buildBranch = "master", devBranch = "develop" } = settings;
+const app = (await import("./init.js")).default;
 
 let gitFolder = __dirname.replace(/\\/g, "/");
 gitFolder = `${gitFolder.substring(0, gitFolder.lastIndexOf("/core/core"))}/`;
 
-const saveContentTypes = () => {
+const getContentTypes = () => {
   function file2Type(file, depthLimit, filename, parent) {
     if (fs.statSync(file).isDirectory()) {
       if (!depthLimit) return;
@@ -80,7 +84,7 @@ const saveContentTypes = () => {
       try {
         out[filename.replace(".json", "")] = JSON.parse(fs.readFileSync(file, "utf8"));
       } catch (e) {
-        console.log("Parse error", file);
+        throw new Error(`Invalid content type JSON in ${file}: ${e.message}`);
       }
     }
   }
@@ -90,29 +94,50 @@ const saveContentTypes = () => {
   file2Type(`${dirname}/core`, 3);
   file2Type(`${dirname}/module`, 3);
 
-  if (!fs.existsSync(`${dirname}/web`)) return;
-  fs.writeFile(`${dirname}/web/src/contenttype.json`, JSON.stringify(out));
+  return out;
 };
 
 const delay = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
 
 const deploy = async () => {
+  let switchedToBuild = false;
   try {
-    saveContentTypes();
+    getContentTypes();
 
     const msg = await runGitCommand("status", gitFolder.replace(/\//g, "\\"));
     if (msg.indexOf("clean") === -1) {
-      console.log("Repo not clean", msg);
-      return;
+      throw new Error(`Repo not clean: ${msg}`);
     }
 
     await delay(2000);
     await runGitCommand(`checkout ${buildBranch}`);
-    await runGitCommand(`merge ${devBranch}`);
+    switchedToBuild = true;
+    await delay(2000);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        await runGitCommand(`merge ${devBranch}`);
+        break;
+      } catch (error) {
+        if (attempt === 4) throw error;
+        console.log("Merge failed, trying again");
+        await delay(2000);
+      }
+    }
+    const contentTypes = getContentTypes();
+    await fs.outputFile(`${dirname}/web/src/contenttype.json`, JSON.stringify(contentTypes));
+    const { default: prepareWeb } = await import("./prepareWeb.js");
+    await prepareWeb(app);
     console.log("Merge done, building");
 
     // await runCommand("pnpm run build:css:prod", "/web");
     await runCommand("pnpm run build", "/web");
+    for (const path of app.pathFinder(dirname)) {
+      const parts = path.split("/");
+      if (parts.length !== 3 || parts[0] !== "module" || parts[2] !== "deploy.js") continue;
+      const { default: deployModule } = await import(url.pathToFileURL(`${dirname}/${path}`).href);
+      await deployModule(app);
+    }
+    await app.event("deploy");
     await delay(500);
     console.log("Build done, copying");
 
@@ -129,9 +154,22 @@ const deploy = async () => {
 
     console.log("Copy done, adding to git");
     await delay(500);
-    await runGitCommand("add *");
-    if ((await runGitCommand("diff --cached --name-only")).trim()) await runGitCommand("commit -m Build");
-    else console.log("Build unchanged, skipping commit");
+    await runGitCommand("add .");
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await runGitCommand("commit -m Build");
+        break;
+      } catch (error) {
+        if (error.stdout?.includes("nothing to commit, working tree clean")) {
+          console.log("No build changes; continuing to push");
+          break;
+        }
+        if (attempt === 2) throw error;
+        console.log("commit -m Build failed, trying again");
+        await delay(1000);
+      }
+    }
 
     if (process.platform === "win32") await runGitCommand("push", { GIT_SSH: "C:\\Program Files\\PuTTY\\plink.exe" });
     else await runGitCommand("push");
@@ -139,10 +177,22 @@ const deploy = async () => {
     await runGitCommand("status");
     await delay(5000);
     await runGitCommand(`checkout ${devBranch}`);
+    switchedToBuild = false;
     // await runCommand("pnpm run build:css", "/web");
     console.log("Deploy done");
   } catch (e) {
-    console.log("Error", e);
+    console.error("Deployment failed", e);
+    process.exitCode = 1;
+  } finally {
+    if (switchedToBuild) {
+      try {
+        await runGitCommand(`stash push -m "Preserved failed deployment build" -- build`);
+        await runGitCommand(`checkout ${devBranch}`);
+      } catch (error) {
+        console.error(`Could not return to ${devBranch}; resolve the working tree before switching branches.`, error);
+        process.exitCode = 1;
+      }
+    }
   }
 };
 

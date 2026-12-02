@@ -9,8 +9,8 @@ import {
   Input,
   ContentTypeView,
 } from "nystem-components";
+import app from "nystem";
 import validate from "./validate";
-import "./input.css";
 
 const InputSpes = ({ focus, onBlur, onFocus, ...props }) => {
   const inputEl = useRef(null);
@@ -46,28 +46,15 @@ const InlineAdd = ({ model, view, path }) => {
   if (!model.inlineAdd) return null;
   if (!isAdding)
     return (
-      <Button
-        onClick={() => setIsAdding(true)}
-        size="sm"
-        className="float-right mb-1"
-      >
+      <Button onClick={() => setIsAdding(true)} size="sm" className="float-right mb-1">
         Create new
       </Button>
     );
   return (
     <ViewInViewView
-      model={{
-        contentType: model.source,
-        view: model.inlineAdd,
-        className: model.classNameInput,
-      }}
+      model={{ contentType: model.source, view: model.inlineAdd, className: model.classNameInput }}
       onSave={({ _id }) => {
-        view.event("referenceAdd", {
-          model,
-          path,
-          value: { _id },
-          close: true,
-        });
+        view.event("referenceAdd", { model, path, value: { _id }, close: true });
         setIsAdding(false);
       }}
     />
@@ -120,62 +107,52 @@ const ReferenceInput = ({ model, view, value = [], setValue, path }) => {
   let clicked = false;
 
   let addable = null;
-  if (!model.disabled && (!model.limit || value.length < model.limit))
-    addable = true;
+  if (!model.disabled && (!model.limit || value.length < model.limit)) addable = true;
 
   return (
-    <InputWrapper
-      model={{ ...model, classNameInput: "relative grow" }}
-      error={error}
-    >
-      {(value.length || null) && (
-        <Wrapper className="w-full px-1 pb-2 pt-1">
-          <ReferenceSortable
-            model={model}
-            view={view}
-            value={value}
-            setValue={setValue}
-            path={path}
-          />
-        </Wrapper>
-      )}
-      {addable && (
-        <>
-          <InlineAdd model={model} view={view} path={path} />
-          <InputSpes
-            onFocus={() => setInFocus(true)}
-            onBlur={() => {
-              if (!clicked) setInFocus(false);
+    <InputWrapper model={model} error={error}>
+      <Wrapper className={["relative", "w-fit", "max-w-full", model.classNameInput]}>
+        {(value.length || null) && (
+          <Wrapper className="w-full px-1 pb-2 pt-1">
+            <ReferenceSortable model={model} view={view} value={value} setValue={setValue} path={path} />
+          </Wrapper>
+        )}
+        {addable && (
+          <>
+            <InlineAdd model={model} view={view} path={path} />
+            <InputSpes
+              onFocus={() => setInFocus(true)}
+              onBlur={() => {
+                if (!clicked) setInFocus(false);
+              }}
+              onChange={(value) => setSearchVal(value)}
+              value={searchVal}
+              placeholder={app.t(model.placeholder || "Search and add existing")}
+              focus={inFocus}
+            />
+          </>
+        )}
+        {addable && inFocus && (
+          <Wrapper
+            className="max-h-400 absolute z-10 w-max min-w-full max-w-[calc(100vw-1rem)] overflow-y-auto rounded border border-gray-200 bg-white shadow-md"
+            onMouseDown={() => {
+              clicked = true;
+              setInFocus(true);
+              setTimeout(() => {
+                clicked = false;
+              }, 500);
             }}
-            onChange={(value) => setSearchVal(value)}
-            value={searchVal}
-            placeholder="Search and add existing"
-            focus={inFocus}
-          />
-        </>
-      )}
-      {addable && inFocus && (
-        <Wrapper
-          className="max-h-400 absolute z-10 w-full overflow-y-auto border border-gray-500 shadow-md sm:w-1/2"
-          onMouseDown={() => {
-            clicked = true;
-            setInFocus(true);
-            setTimeout(() => {
-              clicked = false;
-            }, 500);
-          }}
-        >
-          <ContentTypeView
-            contentType={model.source}
-            baseView={view}
-            format={model.renderFormatSelect}
-            onReference={(item) =>
-              view.event(item.event, { ...item, model, path })
-            }
-            value={{ exclude: value, searchVal }}
-          />
-        </Wrapper>
-      )}
+          >
+            <ContentTypeView
+              contentType={model.source}
+              baseView={view}
+              format={model.renderFormatSelect}
+              onReference={(item) => view.event(item.event, { ...item, model, path })}
+              value={{ exclude: value, searchVal }}
+            />
+          </Wrapper>
+        )}
+      </Wrapper>
     </InputWrapper>
   );
 };

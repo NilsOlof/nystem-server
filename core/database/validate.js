@@ -19,17 +19,13 @@ export default async (app) => {
     });
 
     item.forEach((item) => {
-      if (
-        validators[item.type] &&
-        validators[item.type]({ model: item, value: value[item.id] })
-      )
+      if (validators[item.type] && validators[item.type]({ model: item, value: value[item.id] }))
         errors.push(`${item.id} validate error`);
       if (!value[item.id]) return;
 
       if (item.type === "group") errors.push(check(item.item, value[item.id]));
 
-      if (item.type === "multigroup")
-        value[item.id].forEach((val) => errors.push(check(item.item, val)));
+      if (item.type === "multigroup") value[item.id].forEach((val) => errors.push(check(item.item, val)));
     });
     return errors;
   };
@@ -41,12 +37,7 @@ export default async (app) => {
         .flat(Infinity)
         .filter((item) => item);
 
-      if (errors.length)
-        console.log(
-          `Validation errors ${contentType.machinename} ${
-            data._id
-          }: ${errors.join(", ")}`,
-        );
+      if (errors.length) console.log(`Validation errors ${contentType.machinename} ${data._id}: ${errors.join(", ")}`);
     });
   });
 };

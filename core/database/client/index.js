@@ -7,11 +7,7 @@ import saveQueue from "./saveQueue";
 import addToCache from "./addToCache";
 
 export default (app) => {
-  const database = app.addeventhandler(
-    {},
-    ["init", "add", "clearCache"],
-    "databaseglobal",
-  );
+  const database = app.addeventhandler({}, ["init", "add", "clearCache"], "databaseglobal");
   app.database = database;
 
   connection(app);
@@ -25,7 +21,7 @@ export default (app) => {
   database.on("clearCache", () =>
     Promise.all(
       Object.keys(app.contentType)
-        .filter((item) => database[item])
+        .filter((item) => database[item] && app.contentType[item].storage !== "client")
         .map((item) => database[item].event("clearCache")),
     ),
   );
@@ -43,16 +39,13 @@ export default (app) => {
           ),
       );
 
-  app.on("init", -100, () => {
-    app.connection.on("databaseUpdate", (data) =>
-      database[data.contentType].update(data),
-    );
-    return Promise.all(initDatabases(Object.values(app.contentType))).then(
-      () => {
-        app.on(["login", "logout"], () => {
-          database.clearCache().then(() => undefined);
-        });
-      },
-    );
+  app.on("init", -100, async () => {
+    app.connection.on("databaseUpdate", (data) => database[data.contentType].update(data));
+    const contentTypes = Object.values(app.contentType);
+    await Promise.all(initDatabases(contentTypes.filter((contentType) => contentType.storage === "client")));
+    await Promise.all(initDatabases(contentTypes.filter((contentType) => contentType.storage !== "client")));
+    app.on(["login", "logout"], () => {
+      database.clearCache().then(() => undefined);
+    });
   });
 };

@@ -1,10 +1,6 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
     {
       "text": "Mapper",
       "type": "multigroup",
@@ -13,17 +9,8 @@
       "expandable": false,
       "expanded": true,
       "item": [
-        {
-          "id": "field",
-          "text": "Field",
-          "type": "text"
-        },
-        {
-          "id": "classNameByValue",
-          "text": "Class by value",
-          "type": "matrix",
-          "rowLabel": ["Value", "Class"]
-        }
+        { "id": "field", "text": "Field", "type": "text" },
+        { "id": "classNameByValue", "text": "Class by value", "type": "matrix", "rowLabel": ["Value", "Class"] }
       ],
       "itemExpanded": true
     },
@@ -36,36 +23,15 @@
       "default": "view",
       "typeField": "type"
     },
-    {
-      "id": "add2Model",
-      "text": "Add to child models",
-      "type": "boolean"
-    },
+    { "id": "add2Model", "text": "Add to child models", "type": "boolean" },
     {
       "id": "renderAs",
       "text": "Render as",
       "type": "select",
       "render": "button",
-      "option": [
-        "h1",
-        "h2",
-        "h3",
-        "h4",
-        "h5",
-        "h6",
-        "p",
-        "span",
-        "div",
-        "section",
-        "nav"
-      ],
+      "option": ["h1", "h2", "h3", "h4", "h5", "h6", "p", "span", "div", "section", "nav"],
       "limit": 1
     },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

@@ -4,7 +4,7 @@
 export default async (app) => {
   const requestSessions = {};
 
-  app.session = app.addeventhandler({}, ["add", "login", "logout"], "session");
+  app.session = app.addeventhandler({}, ["add", "login", "logout", "update"], "session");
 
   app.on("init", -100, () => {
     // Load old sessions from disc
@@ -19,7 +19,6 @@ export default async (app) => {
         .filter(([, value]) => expr(value))
         .map(([key]) => key);
 
-    // Failed logins per client IP, refused after maxFailures within failureWindow
     const maxFailures = app.settings.loginMaxFailures || 10;
     const failureWindow = 1000 * 60 * 15;
     const failures = {};
@@ -53,7 +52,9 @@ export default async (app) => {
       const data = query.data || {};
       let contentType = app.database[data.contentType]?.checkPassword ? data.contentType : "adminUser";
       const login = async () => {
-        const { error, user } = await app.database[contentType].event("checkPassword", data);
+        const { error, user } = data.passkey
+          ? await app.session.event("authenticatePasskey", { ...data, contentType, id: query.id })
+          : await app.database[contentType].event("checkPassword", data);
         query.user = user;
 
         if (error === "missing" && contentType !== "adminUser") {
@@ -61,13 +62,17 @@ export default async (app) => {
           return login();
         }
 
-        if (!error) return app.session.login({ ...query, contentType });
+        if (!error && user) {
+          const result = await app.session.login({ ...query, contentType });
+          if (!result.error) return result;
+          query.error = result.error;
+        }
 
-        // Same answer for unknown user and wrong password, so logins can't be probed
+        delete query.user;
         failures[failureKey] = [...recent, Date.now()];
         await app.delay(500);
         query.data = false;
-        query.error = "password";
+        query.error ||= "password";
         return query;
       };
       return login();
@@ -99,6 +104,13 @@ export default async (app) => {
           delete requestSessions[key];
         });
       } else logout(data);
+    });
+
+    app.session.on("update", async ({ _id }) => {
+      const keys = getKeys((val) => val._id === _id, sessions);
+      for (const key of keys)
+        Object.assign(sessions[key], await app.session.event("createSession", { ...sessions[key] }));
+      if (keys.length) storage.save(sessions);
     });
 
     app.connection.on("disconnect", (data) => {
@@ -140,8 +152,6 @@ export default async (app) => {
       requestSessions[id] = query.user;
     });
 
-    // Autologin as a user from certain IP addresses, settings: autologin: { IP: [...], user: "<login>" }
-    // The session is bound to that IP and is refused from anywhere else
     const { autologin } = app.settings;
     if (autologin?.user && autologin.IP?.length)
       app.connection.on("connect", async ({ id }) => {
@@ -158,9 +168,17 @@ export default async (app) => {
           return;
         }
 
+        const { allowed } = await app.session.event("allowAutologin", {
+          user,
+          contentType: "adminUser",
+          allowed: true,
+        });
+        if (!allowed) return;
+
         let session = Object.values(sessions).find((item) => item._id === user._id && item.autologinIp === ip);
         if (!session) {
           ({ user: session } = await app.session.login({ id, user: { ...user }, contentType: "adminUser" }));
+          if (!session) return;
           session.autologinIp = ip;
           storage.save(sessions);
           console.log(`Autologin ${autologin.user} from ${ip}`);

@@ -6,9 +6,7 @@ export default async (app) => {
     return obj.stack;
   }
 
-  app.debug = {
-    getStackTrace,
-  };
+  app.debug = { getStackTrace };
 
   let chokidar;
   try {
@@ -21,17 +19,12 @@ export default async (app) => {
     path.shift();
     path.shift();
 
-    const update = {
-      type: "debugModeUpdateOnChange",
-      fileEvent: type,
-      path,
-    };
+    const update = { type: "debugModeUpdateOnChange", fileEvent: type, path };
     if (path[1] === "style") update.event = "styleChange";
 
     if (path[1] === "contentType") update.event = "contentTypeChange";
 
-    if (path[1] === "component" && path[path.length - 1].indexOf(".js") !== -1)
-      update.event = "componentChange";
+    if (path[1] === "component" && path[path.length - 1].indexOf(".js") !== -1) update.event = "componentChange";
 
     if (update.event) {
       app.event("debugModeUpdateOnChange", update);
@@ -51,6 +44,9 @@ export default async (app) => {
 
     function parse({ path, type }) {
       path = path.replace(/\\/g, "/").replace(basePath, "");
+      if (type === "add" && !app.filePaths.includes(path.slice(1))) app.filePaths.push(path.slice(1));
+      if (type === "unlink") app.filePaths = app.filePaths.filter((item) => item !== path.slice(1));
+
       app.event("debugModeFileChange", { path, type });
       pathParserChange({ path: path.split("/"), type });
     }

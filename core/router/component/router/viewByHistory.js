@@ -45,13 +45,7 @@ const RouterViewByHistory = ({ model, path }) => {
 
   return (
     <Wrapper className={className} renderAs={renderAs}>
-      <ContentTypeRender
-        path={path}
-        items={itemsByPosition.reduce(
-          (res, item) => [...res, ...item.item],
-          [],
-        )}
-      />
+      <ContentTypeRender path={path} items={itemsByPosition.reduce((res, item) => [...res, ...item.item], [])} />
     </Wrapper>
   );
 };

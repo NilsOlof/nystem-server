@@ -1,9 +1,4 @@
-import {
-  InputWrapper,
-  FloatInput,
-  useSearch,
-  useRouterQueryStore,
-} from "nystem-components";
+import { InputWrapper, FloatInput, useSearch, useRouterQueryStore } from "nystem-components";
 
 const FloatExposedField = ({ model, view }) => {
   const [from, setFrom] = useRouterQueryStore(model.saveIdFrom, "float");
@@ -12,12 +7,7 @@ const FloatExposedField = ({ model, view }) => {
   useSearch({ view, id: model.id, value: from && `>${from}` });
   useSearch({ view, id: model.id, value: to && `<${to}` });
 
-  const base = {
-    clearButton: true,
-    classNameInput: ["w-16"],
-    nolabel: true,
-    id: "1",
-  };
+  const base = { clearButton: true, classNameInput: ["w-16"], nolabel: true, id: "1" };
   const modelFrom = { ...base, text: "From" };
   const modelTo = { ...base, text: "To" };
 

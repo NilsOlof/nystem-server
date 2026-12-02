@@ -1,15 +1,8 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "buttonText",
-      "text": "Button text",
-      "type": "text"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "buttonText", "text": "Button text", "type": "text" },
+    { "id": "showIcon", "text": "Show icon with text", "type": "boolean" },
     {
       "id": "btnType",
       "text": "Button type",
@@ -34,11 +27,6 @@
       "limit": 1,
       "inline": true
     },
-    {
-      "id": "value",
-      "text": "Set value",
-      "type": "matrix",
-      "rowLabel": ["Field", "Value"]
-    }
+    { "id": "value", "text": "Set value", "type": "matrix", "rowLabel": ["Field", "Value"] }
   ]
 }

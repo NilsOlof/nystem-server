@@ -63,6 +63,43 @@ const TextareaLog = ({ view, model, path, value = "" }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, view.id, view.value.basepath]);
 
+  useEffect(() => {
+    const projectPath = view.value.basepath || view.baseView?.getValue("path");
+    if ((model.event || "log") !== "log" || !projectPath) return;
+    let end = 0;
+    const updateManagerLog = ({ detail }) => {
+      if (typeof detail !== "string") return;
+      let snapshot;
+      try {
+        snapshot = JSON.parse(detail);
+      } catch {
+        return;
+      }
+      if (
+        !snapshot?.managerPaths?.includes(projectPath) ||
+        typeof snapshot.log !== "string" ||
+        !Number.isSafeInteger(snapshot.offset)
+      )
+        return;
+      const nextEnd = snapshot.offset + snapshot.log.length;
+      if (nextEnd === end) return;
+      const fresh = snapshot.log.slice(nextEnd < end ? 0 : Math.max(0, end - snapshot.offset));
+      end = nextEnd;
+      rawLog.current = ((rawLog.current || "") + fresh).slice(-160000);
+      setLog(parseLog(rawLog.current.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")));
+    };
+    const requestManagerLog = () =>
+      window.dispatchEvent(new CustomEvent("nystemManagerLogRequest", { detail: projectPath }));
+    window.addEventListener("nystemManagerLog", updateManagerLog);
+    window.addEventListener("nystemManagerLogReady", requestManagerLog, { once: true });
+    requestManagerLog();
+    return () => {
+      window.removeEventListener("nystemManagerLogReady", requestManagerLog);
+      window.removeEventListener("nystemManagerLog", updateManagerLog);
+      window.dispatchEvent(new CustomEvent("nystemManagerLogClose", { detail: projectPath }));
+    };
+  }, [model.event, view.value.basepath, view.baseView]);
+
   const className = model.className && model.className.join(" ");
   return (
     <div className={model.event ? "relative bg-black" : ""}>

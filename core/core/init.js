@@ -7,9 +7,7 @@ const nodePath = (name) => {
   const nodePath = process.env.NODE_PATH;
   if (!nodePath) return name;
   console.log(`nodePath ${nodePath}/${name}/package.json`);
-  const { main = "index.js" } = JSON.parse(
-    fs.readFileSync(`${nodePath}/${name}/package.json`),
-  );
+  const { main = "index.js" } = JSON.parse(fs.readFileSync(`${nodePath}/${name}/package.json`));
 
   return `file://${process.env.NODE_PATH}/${name}/${main.replace("./", "")}`;
 };
@@ -28,8 +26,7 @@ const pathFinder = (basePath) => {
     }
     if (fs.statSync(path).isDirectory()) {
       const files = fs.readdirSync(path);
-      for (let i = 0; i < files.length; i++)
-        readPath(`${path}/${files[i]}`, paths);
+      for (let i = 0; i < files.length; i++) readPath(`${path}/${files[i]}`, paths);
     } else paths.push(path.replace(`${basePath}/`, ""));
     return paths;
   };
@@ -42,17 +39,12 @@ const __dirname = path.dirname(__filename);
 function getCallerFilePath() {
   const stack = new Error().stack.split("\n");
 
-  return stack[3].slice(
-    stack[3].lastIndexOf("file://"),
-    stack[3].lastIndexOf("/"),
-  );
+  return stack[3].slice(stack[3].lastIndexOf("file://"), stack[3].lastIndexOf("/"));
 }
 
 const app = {
   fs,
-  __dirname:
-    process.env.NODE__DIRNAME ||
-    __dirname.replace(/\\/g, "/").replace("/core/core", ""),
+  __dirname: process.env.NODE__DIRNAME || __dirname.replace(/\\/g, "/").replace("/core/core", ""),
   pathFinder,
   require: async (path, skip) => {
     if (path[0] === ".") path = path.replace(".", getCallerFilePath());
@@ -61,7 +53,7 @@ const app = {
     if (!path.endsWith(".js")) path += ".js";
     try {
       const mod = await import(path);
-      if (typeof mod.default === "function" && !skip) mod.default(app);
+      if (typeof mod.default === "function" && !skip) await mod.default(app);
       return mod.default;
     } catch (e) {
       console.log(`require ${path} fail ${e}`);
@@ -108,20 +100,11 @@ app.readFile = (fileName) =>
 
 app.filePaths = pathFinder(app.__dirname);
 
-try {
-  // eslint-disable-next-line no-multi-assign
-  app.atHost = app.settings = JSON.parse(
-    app.fs.readFileSync(`${app.__dirname}/data/host.json`, "utf8"),
-  );
-} catch (e) {
-  // eslint-disable-next-line no-multi-assign
-  app.atHost = app.settings = {};
-}
+// eslint-disable-next-line no-multi-assign
+app.atHost = app.settings = JSON.parse(app.fs.readFileSync(`${app.__dirname}/data/host.json`, "utf8"));
 
-app.addeventhandler = (await app.require("./client/eventhandler"))(
-  app.settings.eventTimeOutError,
-);
-app.addeventhandler(app);
+app.addeventhandler = (await app.require("./client/eventhandler"))(app.settings.eventTimeOutError, app.settings.debug);
+app.addeventhandler(app, "app");
 app.settings.appName = app.settings.appName || "app";
 app.settings.client = app.settings.client || {};
 

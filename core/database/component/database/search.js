@@ -7,11 +7,7 @@ const DatabaseSearch = ({ view, model, path, children }) => {
   let { sortby } = model;
 
   useEffect(() => {
-    const reverse = [
-      model.reversesortby,
-      model.reversesortby2,
-      model.reversesortby3,
-    ];
+    const reverse = [model.reversesortby, model.reversesortby2, model.reversesortby3];
 
     const getFilter = () => {
       const searchFilter = { $and: [] };
@@ -24,8 +20,7 @@ const DatabaseSearch = ({ view, model, path, children }) => {
           else if (p1 === "_userid") val = app.session.user?._id;
           else if (p1 === "id") val = view.id;
           else if (p1 === "now") val = Date.now();
-          else if (p1.indexOf("params.") === 0)
-            val = view.params[p1.replace("params.", "")];
+          else if (p1.indexOf("params.") === 0) val = view.params[p1.replace("params.", "")];
           else {
             let atView = view;
             while (p1.indexOf("baseView.") === 0) {
@@ -34,7 +29,6 @@ const DatabaseSearch = ({ view, model, path, children }) => {
             }
             if (p1 === "_id") val = atView.value._id;
             else val = atView.getValue(p1.replace("..", path));
-            if (!val) console.log(atView);
           }
 
           if (val instanceof Array) val = val.join("|");
@@ -47,11 +41,9 @@ const DatabaseSearch = ({ view, model, path, children }) => {
         ofilter.and.forEach((oneFilterIn) => {
           let val = insertVal(oneFilterIn[1]);
 
-          if (val.startsWith("<="))
-            val = `<${parseInt(val.substring(2), 10) + 1}`;
+          if (val.startsWith("<=")) val = `<${parseInt(val.substring(2), 10) + 1}`;
 
-          if (val.startsWith(">="))
-            val = `>${parseInt(val.substring(2), 10) - 1}`;
+          if (val.startsWith(">=")) val = `>${parseInt(val.substring(2), 10) - 1}`;
 
           if (val === "true") val = true;
           if (val === "false") val = false;
@@ -61,11 +53,7 @@ const DatabaseSearch = ({ view, model, path, children }) => {
 
         if (ofilter.exact) oneFilter.__exact = true;
 
-        if (
-          !ofilter.removeifempty ||
-          Object.values(oneFilter).find((val) => val)
-        )
-          searchFilter.$and.push(oneFilter);
+        if (!ofilter.removeifempty || Object.values(oneFilter).find((val) => val)) searchFilter.$and.push(oneFilter);
       });
 
       return searchFilter;
@@ -101,12 +89,13 @@ const DatabaseSearch = ({ view, model, path, children }) => {
     view.on("setSearch", 1000, onSearch);
     view.on("change", -1000, onChange);
 
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       view.event("setSearch", options);
     }, 0);
     return () => {
+      clearTimeout(timer);
       view.off("setSearch", onSearch);
-      view.off("change", -10, onChange);
+      view.off("change", onChange);
     };
   }, [count, exact, path, sortby, subView, view, model.random]);
 

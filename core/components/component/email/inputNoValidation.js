@@ -2,14 +2,7 @@ import { useState, useEffect } from "react";
 import { InputWrapper, Input } from "nystem-components";
 import app from "nystem";
 
-const EmailInputNoValidation = ({
-  model,
-  focus,
-  setValue,
-  value,
-  className,
-  view,
-}) => {
+const EmailInputNoValidation = ({ model, focus, setValue, value, className, view }) => {
   const { disabled, length, text, clearButton, classNameInput } = model;
   const [id] = useState(app.uuid);
 
@@ -28,11 +21,7 @@ const EmailInputNoValidation = ({
     };
   }, [view, value, model]);
 
-  const componentClassName = [
-    className,
-    ...(model.className || []),
-    "textInput",
-  ];
+  const componentClassName = [className, ...(model.className || []), "textInput"];
   if (clearButton) componentClassName.push("flex");
 
   return (

@@ -4,8 +4,7 @@ import app from "nystem";
 const checkMatch = {
   start: (path, match) => path.startsWith(match.substring(0, match.length - 1)),
   end: (path, match) => path.endsWith(match.substring(1)),
-  includes: (path, match) =>
-    path.includes(match.substring(1, match.length - 1)),
+  includes: (path, match) => path.includes(match.substring(1, match.length - 1)),
   exact: (path, match) => path === match,
   contains: (path, match) => {
     const [start, end] = match.split("*");
@@ -22,8 +21,7 @@ const matchType = (path, match) => {
   const pos = match.findIndex((match) => {
     checkType = match.endsWith("*") ? "start" : "exact";
 
-    if (match.startsWith("*"))
-      checkType = checkType === "start" ? "includes" : "end";
+    if (match.startsWith("*")) checkType = checkType === "start" ? "includes" : "end";
 
     if (checkType === "exact" && match.includes("/*/")) checkType = "contains";
     return checkMatch[checkType](path, match);
@@ -58,17 +56,11 @@ const Inserter = (props) => {
 
   if (source) {
     if (!source.includes("*")) path = source;
-    else if (checkType === "start")
-      path =
-        source.substring(0, source.length - 1) +
-        path.substring(match.length - 1);
-    else if (checkType === "includes") path = source;
+    else if (checkType === "start") path = source.substring(0, source.length - 1) + path.substring(match.length - 1);
+    else if (checkType === "includes") path = source.replace("*", path.substring(path.lastIndexOf("/") + 1));
     else if (checkType === "contains") {
       const [start, end] = match.split("*");
-      path = source.replace(
-        "*",
-        path.substring(start.length, path.indexOf(end)),
-      );
+      path = source.replace("*", path.substring(start.length, path.indexOf(end)));
     }
   }
 
@@ -77,7 +69,7 @@ const Inserter = (props) => {
 
   return (
     <ContentTypeView
-      key={path.join("-")}
+      key={path.slice(0, 4).join("-")}
       className={className}
       contentType={path[1]}
       format={path[2]}

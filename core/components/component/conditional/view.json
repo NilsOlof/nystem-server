@@ -1,21 +1,8 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "type": "matrix",
-      "text": "Conditions",
-      "rowLabel": ["Field id", "val match regexp"],
-      "id": "condition"
-    },
-    {
-      "type": "boolean",
-      "text": "Not exact",
-      "id": "notExact"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "type": "matrix", "text": "Conditions", "rowLabel": ["Field id", "val match regexp"], "id": "condition" },
+    { "type": "boolean", "text": "Not exact", "id": "notExact" },
     {
       "addid": "format",
       "text": "Format",
@@ -25,16 +12,8 @@
       "default": "view",
       "typeField": "type"
     },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    },
-    {
-      "type": "boolean",
-      "id": "setValues",
-      "text": "Set / clear values"
-    }
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true },
+    { "text": "Not fields", "id": "itemNot", "type": "viewCreator", "expanded": true },
+    { "type": "boolean", "id": "setValues", "text": "Set / clear values" }
   ]
 }

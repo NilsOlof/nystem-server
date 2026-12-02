@@ -8,12 +8,7 @@ const PasswordConfirmInput = ({ model, value, view, setValue }) => {
   const [value1, setValue1] = useState("");
   const [value2, setValue2] = useState("");
 
-  const [error, setValidated] = useValidator({
-    view,
-    validate,
-    value: [value1, value2],
-    model,
-  });
+  const [error, setValidated] = useValidator({ view, validate, value: [value1, value2], model });
 
   return (
     <InputWrapper model={model} error={error}>

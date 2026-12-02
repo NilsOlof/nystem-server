@@ -1,82 +1,29 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "text",
-      "text": "Text",
-      "type": "text"
-    },
-    {
-      "id": "textBusy",
-      "text": "Text busy",
-      "type": "text"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "text", "text": "Text", "type": "text" },
+    { "id": "textBusy", "text": "Text busy", "type": "text" },
     {
       "type": "switchButtons",
       "item": [
-        {
-          "type": "boolean",
-          "id": "sendOnly",
-          "text": "Send type"
-        },
-        {
-          "type": "boolean",
-          "id": "noRedirect",
-          "text": "No redirect on create"
-        },
-        {
-          "type": "boolean",
-          "id": "clearOnSave",
-          "text": "Clear on save"
-        },
-        {
-          "type": "boolean",
-          "id": "backOnSave",
-          "text": "Go back on save"
-        }
+        { "type": "boolean", "id": "sendOnly", "text": "Send type" },
+        { "type": "boolean", "id": "noRedirect", "text": "No redirect on create" },
+        { "type": "boolean", "id": "clearOnSave", "text": "Clear on save" },
+        { "type": "boolean", "id": "backOnSave", "text": "Go back on save" },
+        { "type": "boolean", "id": "noDelete", "text": "Hide delete" }
       ]
     },
-    {
-      "type": "text",
-      "id": "redirectURL",
-      "text": "Redirect to URL"
-    },
-    {
-      "type": "text",
-      "id": "deleteMessage",
-      "text": "Delete confirm message"
-    },
+    { "type": "text", "id": "redirectURL", "text": "Redirect to URL" },
+    { "type": "text", "id": "deleteMessage", "text": "Delete confirm message" },
     {
       "type": "select",
       "option": [
-        {
-          "text": "light",
-          "_id": "light"
-        },
-        {
-          "text": "primary",
-          "_id": "primary"
-        },
-        {
-          "text": "info",
-          "_id": "info"
-        },
-        {
-          "_id": "warning",
-          "text": "warning"
-        },
-        {
-          "text": "danger",
-          "_id": "danger"
-        },
-        {
-          "text": "success",
-          "_id": "success"
-        }
+        { "text": "light", "_id": "light" },
+        { "text": "primary", "_id": "primary" },
+        { "text": "info", "_id": "info" },
+        { "_id": "warning", "text": "warning" },
+        { "text": "danger", "_id": "danger" },
+        { "text": "success", "_id": "success" }
       ],
       "inline": true,
       "render": "button",
@@ -87,30 +34,12 @@
     {
       "type": "select",
       "option": [
-        {
-          "text": "light",
-          "_id": "light"
-        },
-        {
-          "text": "primary",
-          "_id": "primary"
-        },
-        {
-          "text": "info",
-          "_id": "info"
-        },
-        {
-          "_id": "warning",
-          "text": "warning"
-        },
-        {
-          "text": "danger",
-          "_id": "danger"
-        },
-        {
-          "text": "success",
-          "_id": "success"
-        }
+        { "text": "light", "_id": "light" },
+        { "text": "primary", "_id": "primary" },
+        { "text": "info", "_id": "info" },
+        { "_id": "warning", "text": "warning" },
+        { "text": "danger", "_id": "danger" },
+        { "text": "success", "_id": "success" }
       ],
       "inline": true,
       "render": "button",
@@ -121,30 +50,12 @@
     {
       "type": "select",
       "option": [
-        {
-          "text": "xs",
-          "_id": "xs"
-        },
-        {
-          "text": "sm",
-          "_id": "sm"
-        },
-        {
-          "text": "base",
-          "_id": "base"
-        },
-        {
-          "text": "lg",
-          "_id": "lg"
-        },
-        {
-          "text": "xl",
-          "_id": "xl"
-        },
-        {
-          "text": "2xl",
-          "_id": "2xl"
-        }
+        { "text": "xs", "_id": "xs" },
+        { "text": "sm", "_id": "sm" },
+        { "text": "base", "_id": "base" },
+        { "text": "lg", "_id": "lg" },
+        { "text": "xl", "_id": "xl" },
+        { "text": "2xl", "_id": "2xl" }
       ],
       "inline": true,
       "render": "button",

@@ -15,12 +15,7 @@ const useSearch = ({ view, id, value, exact = false }) => {
 
       if (id === undefined) return;
       const fields = id instanceof Array ? id : [id];
-      const val =
-        searchValue === "true"
-          ? true
-          : searchValue === "false"
-            ? false
-            : searchValue;
+      const val = searchValue === "true" ? true : searchValue === "false" ? false : searchValue;
       fields.forEach((id) => {
         search[id] = val;
       });

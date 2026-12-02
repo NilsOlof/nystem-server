@@ -1,15 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import app from "nystem";
+import { Wrapper } from "nystem-components";
 import { Droppable, Draggable } from "./myDnd";
-import { DragAndDropListContext } from "./list";
+import DragAndDropListContext from "./listContext";
 
-const DragAndDropSortable = ({ Component, items = [], setValue, handle }) => {
+const DragAndDropSortable = ({ Component, items = [], setValue, handle, type, className, direction }) => {
   const [droppableId] = useState(app.uuid());
-  useEffect(() => {
-    if (!items.length) return;
+  const current = useRef();
+  current.current = { items, setValue };
 
+  useEffect(() => {
     const onDragEnd = (result) => {
-      const value = items.map((item) => item.id);
+      if (!result.destination.droppableId) return;
+
+      const value = current.current.items.map((item) => item.id);
       let updated = false;
 
       if (result.source.droppableId === droppableId) {
@@ -17,42 +21,31 @@ const DragAndDropSortable = ({ Component, items = [], setValue, handle }) => {
         updated = true;
       }
 
-      if (
-        result.destination &&
-        result.destination.droppableId === droppableId
-      ) {
+      if (result.destination.droppableId === droppableId) {
         value.splice(result.destination.index, 0, result.draggableId);
         updated = true;
       }
 
-      if (updated) setValue(value);
+      if (updated) current.current.setValue(value);
     };
 
     app.on("dragAndDropOnDragEnd", onDragEnd);
     return () => {
       app.off("dragAndDropOnDragEnd", onDragEnd);
     };
-  }, [items, setValue, droppableId]);
-
-  if (!items.length) return null;
+  }, [droppableId]);
 
   return (
-    <Droppable droppableId={droppableId} type={items[0].contentType}>
+    <Droppable droppableId={droppableId} type={type} direction={direction}>
       {(provided) => (
-        <div {...provided.droppableProps} ref={provided.innerRef}>
+        <Wrapper className={className} {...provided.droppableProps} ref={provided.innerRef}>
           {items.map((item, index) => (
             <Draggable key={item.id} draggableId={item.id} index={index}>
               {(provided) => {
                 if (handle)
                   return (
-                    <div
-                      ref={provided.innerRef}
-                      {...provided.draggableProps}
-                      style={provided.draggableProps.style}
-                    >
-                      <DragAndDropListContext.Provider
-                        value={provided.dragHandleProps}
-                      >
+                    <div ref={provided.innerRef} {...provided.draggableProps} style={provided.draggableProps.style}>
+                      <DragAndDropListContext.Provider value={provided.dragHandleProps}>
                         <Component {...item} key={item.key} />
                       </DragAndDropListContext.Provider>
                     </div>
@@ -72,7 +65,7 @@ const DragAndDropSortable = ({ Component, items = [], setValue, handle }) => {
             </Draggable>
           ))}
           {provided.placeholder}
-        </div>
+        </Wrapper>
       )}
     </Droppable>
   );

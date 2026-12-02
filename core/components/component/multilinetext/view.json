@@ -1,15 +1,7 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "row",
-      "text": "Row",
-      "type": "boolean"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "row", "text": "Row", "type": "boolean" },
     {
       "addid": "format",
       "text": "Format",
@@ -24,32 +16,10 @@
       "text": "Render as",
       "type": "select",
       "render": "button",
-      "option": [
-        "h1",
-        "h2",
-        "h3",
-        "h4",
-        "h5",
-        "h6",
-        "p",
-        "span",
-        "div",
-        "section",
-        "nav",
-        "li"
-      ],
+      "option": ["h1", "h2", "h3", "h4", "h5", "h6", "p", "span", "div", "section", "nav", "li"],
       "limit": 1
     },
-    {
-      "id": "fallback",
-      "text": "Fallback",
-      "type": "text"
-    },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "id": "fallback", "text": "Fallback", "type": "text" },
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

@@ -1,14 +1,7 @@
 {
-  "extends": [
-    "airbnb-base",
-    "plugin:react/recommended",
-    "plugin:jsx-a11y/recommended"
-  ],
+  "extends": ["airbnb-base", "plugin:react/recommended", "plugin:jsx-a11y/recommended"],
   "parser": "babel-eslint",
-  "env": {
-    "browser": true,
-    "node": true
-  },
+  "env": { "browser": true, "node": true },
   "rules": {
     "no-debugger": 0,
     "no-console": 0,
@@ -34,11 +27,7 @@
     "strict": 0,
     "valid-jsdoc": [
       "error",
-      {
-        "requireReturn": false,
-        "requireReturnDescription": false,
-        "requireParamDescription": false
-      }
+      { "requireReturn": false, "requireReturnDescription": false, "requireParamDescription": false }
     ],
     "import/no-extraneous-dependencies": 0,
     "prefer-rest-params": 0,
@@ -77,11 +66,7 @@
     "react/react-in-jsx-scope": 0,
     "import/extensions": 0
   },
-  "settings": {
-    "react": {
-      "version": "detect"
-    }
-  },
+  "settings": { "react": { "version": "detect" } },
   "globals": {
     "before": true,
     "beforeEach": true,

@@ -2,8 +2,7 @@ import { useState, useEffect } from "react";
 import { InputWrapper, Input } from "nystem-components";
 import app from "nystem";
 
-let isInstalled =
-  navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+let isInstalled = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
 
 const ServiceWorkerSelectBox = ({ model, view }) => {
   const [install, setInstall] = useState(false);

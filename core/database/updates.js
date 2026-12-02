@@ -2,6 +2,7 @@ export default (app) => {
   const timeoutTimes = (app.settings.client.database && app.settings.client.database.updateFrequency) || [300, 2000];
 
   app.database.on("init", ({ collection, db }) => {
+    const replaying = {};
     const updateSearch = {};
     const updateGet = {};
     let timer03;
@@ -61,6 +62,7 @@ export default (app) => {
 
       let ids = [];
       const { dbArray } = db;
+      if (!dbArray) return query;
       let i = dbArray.length - 1;
 
       if (i === -1 || !dbArray[i]._chdate || !query.date) return;
@@ -69,7 +71,8 @@ export default (app) => {
         ids.push(dbArray[i]._id);
         i--;
       }
-      if (ids.length > 100) ids = undefined;
+      // The client clears its whole cache from 500 ids
+      if (ids.length >= 500) ids = undefined;
 
       return { ...query, ids };
     });
@@ -81,25 +84,36 @@ export default (app) => {
 
       for (const id of Object.keys(saveQueue)) {
         const queued = JSON.parse(JSON.stringify(saveQueue[id]));
-        try {
-          const item = db.dbIndex[id];
-          // A newer server record supersedes an older queued save.
-          if (queued !== "deleted" && item?._chdate && item._chdate >= queued._chdate) {
-            saveQueueAck[id] = queued;
-            continue;
-          }
-          const result =
-            queued === "deleted"
-              ? await collection.delete({ id, data: queued, session })
+        const replay = (replaying[id] || Promise.resolve()).then(async () => {
+          try {
+            const { data: item, error } = await collection.get({ id, session });
+            if (item === false || error) {
+              saveQueueErrors[id] = error || "Queued write was rejected.";
+              return;
+            }
+            // A newer server record supersedes an older queued save or delete.
+            if (
+              (item?._chdate && item._chdate > queued._chdate) ||
+              (queued.deleted ? !item : item && !queued._chdate)
+            ) {
+              saveQueueAck[id] = queued;
+              return;
+            }
+            const result = queued.deleted
+              ? await collection.delete({ id, session })
               : await collection.save({ id, data: JSON.parse(JSON.stringify(queued)), session });
-          if (!result?.data || result.error) {
-            saveQueueErrors[id] = result?.error || "Queued write was rejected.";
-            continue;
+            if (!result?.data || result.error) {
+              saveQueueErrors[id] = result?.error || "Queued write was rejected.";
+              return;
+            }
+            saveQueueAck[id] = queued;
+          } catch (error) {
+            saveQueueErrors[id] = error.message || "Queued write failed.";
           }
-          saveQueueAck[id] = queued;
-        } catch (error) {
-          saveQueueErrors[id] = error.message || "Queued write failed.";
-        }
+        });
+        replaying[id] = replay;
+        await replay;
+        if (replaying[id] === replay) delete replaying[id];
       }
 
       return { ...query, saveQueue: undefined, saveQueueAck, saveQueueErrors };

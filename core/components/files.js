@@ -5,18 +5,14 @@ export default (app) => {
     let dest = `${app.__dirname}/web/src/${path}`;
     if (dest.endsWith(".js")) dest = dest.replace(/\.js$/, ".tsx");
 
-    if (unlink === true) app.fs.unlink(dest);
-    else
-      app.writeFileChanged(
-        dest,
-        fs.readFile(`${app.__dirname}/${path}`, "utf8"),
-      );
+    if (unlink === true) return app.fs.unlink(dest);
+    return app.writeFileChanged(dest, fs.readFile(`${app.__dirname}/${path}`, "utf8"));
   };
-  app.on("start", () =>
-    app.filePaths
-      .filter((path) => path.split("/")[2] === "component")
-      .forEach(readAndCopy),
-  );
+  app.on("start", async () => {
+    await Promise.all(
+      app.filePaths.filter((path) => path.split("/")[2] === "component").map((path) => readAndCopy(path)),
+    );
+  });
 
   app.on("debugModeFileChange", ({ path, type }) => {
     const pathSplit = path.split("/");

@@ -1,28 +1,9 @@
 {
-  "default": {
-    "text_mandatory": "Field is mandatory",
-    "type": "text"
-  },
+  "default": { "text_mandatory": "Field is mandatory", "type": "text" },
   "item": [
-    {
-      "text": "Name",
-      "mandatory": true,
-      "id": "name",
-      "type": "text"
-    },
-    {
-      "text": "Id in system",
-      "mandatory": true,
-      "id": "machinename",
-      "type": "text"
-    },
-    {
-      "text": "In module",
-      "id": "module",
-      "type": "contentTypeModule",
-      "mandatory": true,
-      "inline": true
-    },
+    { "text": "Name", "mandatory": true, "id": "name", "type": "text" },
+    { "text": "Id in system", "mandatory": true, "id": "machinename", "type": "text" },
+    { "text": "In module", "id": "module", "type": "contentTypeModule", "mandatory": true, "inline": true },
     {
       "text": "DB features",
       "id": "_features",
@@ -36,48 +17,32 @@
       "id": "storage",
       "type": "select",
       "option": [
-        {
-          "_id": "data",
-          "text": "In data/db"
-        },
-        {
-          "_id": "module",
-          "text": "In the content type module"
-        },
-        {
-          "_id": "memory",
-          "text": "Memory only"
-        },
-        {
-          "_id": "none",
-          "text": "Init later"
-        },
-        {
-          "_id": "dataThreaded",
-          "text": "Threaded in data/db"
-        },
-        {
-          "_id": "eventStorageFile",
-          "text": "Event storage file in data/db"
-        }
+        { "_id": "data", "text": "In data/db" },
+        { "_id": "module", "text": "In the content type module" },
+        { "_id": "memory", "text": "Memory only" },
+        { "_id": "none", "text": "Init later" },
+        { "_id": "dataThreaded", "text": "Threaded in data/db" },
+        { "_id": "eventStorageFile", "text": "Event storage file in data/db" },
+        { "_id": "rust", "text": "Rust (event storage file in data/db)" }
       ],
       "inline": true,
       "limit": 1,
       "default": ["data"]
     },
     {
+      "text": "Client database",
+      "id": "clientDatabase",
+      "type": "select",
+      "option": [{ "_id": "js", "text": "JavaScript" }],
+      "inline": true,
+      "limit": 1,
+      "default": ["js"]
+    },
+    {
       "type": "switchButtons",
       "item": [
-        {
-          "text": "No client cache",
-          "id": "noClientCache",
-          "type": "boolean"
-        },
-        {
-          "text": "Static data content",
-          "id": "staticContent",
-          "type": "boolean"
-        }
+        { "text": "No client cache", "id": "noClientCache", "type": "boolean" },
+        { "text": "Static data content", "id": "staticContent", "type": "boolean" }
       ]
     },
     {
@@ -132,35 +97,14 @@
       "expandable": true,
       "expanded": true,
       "item": [
-        {
-          "text": "Name",
-          "type": "text",
-          "id": "name",
-          "mandatory": true
-        },
+        { "text": "Name", "type": "text", "id": "name", "mandatory": true },
         {
           "type": "switchButtons",
           "item": [
-            {
-              "text": "Focus",
-              "id": "focus",
-              "type": "boolean"
-            },
-            {
-              "id": "noFetch",
-              "text": "No db data",
-              "type": "boolean"
-            },
-            {
-              "id": "autoUpdate",
-              "text": "Auto update",
-              "type": "boolean"
-            },
-            {
-              "id": "addForm",
-              "text": "Add form",
-              "type": "boolean"
-            }
+            { "text": "Focus", "id": "focus", "type": "boolean" },
+            { "id": "noFetch", "text": "No db data", "type": "boolean" },
+            { "id": "autoUpdate", "text": "Auto update", "type": "boolean" },
+            { "id": "addForm", "text": "Add form", "type": "boolean" }
           ]
         },
         {
@@ -171,18 +115,9 @@
           "inline": true,
           "option": ["list", "input", "view"]
         },
-        {
-          "text": "Fields",
-          "id": "item",
-          "type": "viewCreator",
-          "expanded": true
-        }
+        { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
       ]
     },
-    {
-      "text": "Fields",
-      "type": "dynamicField",
-      "id": "item"
-    }
+    { "text": "Fields", "type": "dynamicField", "id": "item" }
   ]
 }

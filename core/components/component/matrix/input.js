@@ -35,9 +35,7 @@ const MatrixInput = ({ value, model, setValue }) => {
   };
 
   const mapRow = (item, rowIndex) => (
-    <tr key={rowIndex}>
-      {model.rowLabel.map((label, index) => mapField(label, rowIndex, index))}
-    </tr>
+    <tr key={rowIndex}>{model.rowLabel.map((label, index) => mapField(label, rowIndex, index))}</tr>
   );
 
   return (

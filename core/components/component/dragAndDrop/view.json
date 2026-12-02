@@ -1,20 +1,7 @@
 {
   "item": [
-    {
-      "type": "text",
-      "id": "valueType",
-      "text": "Value type"
-    },
-    {
-      "id": "minHeight",
-      "text": "Min height",
-      "type": "int"
-    },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "type": "text", "id": "valueType", "text": "Value type" },
+    { "id": "minHeight", "text": "Min height", "type": "int" },
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

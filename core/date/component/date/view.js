@@ -21,9 +21,7 @@ const hourInMs = 1000 * 60 * 60;
 
 const DateView = ({ model, value }) => {
   const { className, renderAs, dateFormat } = model;
-  const format = dateTimeFormats[dateFormat]
-    ? dateTimeFormats[dateFormat]
-    : dateFormat || dateTimeFormats.dateTimeLong;
+  const format = dateTimeFormats[dateFormat] ? dateTimeFormats[dateFormat] : dateFormat || dateTimeFormats.dateTimeLong;
 
   value = parseInt(value, 10);
 

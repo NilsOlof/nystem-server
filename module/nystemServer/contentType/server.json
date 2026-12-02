@@ -648,25 +648,33 @@
                   ]
                 },
                 {
-                  "type": "connection",
+                  "category": "view",
+                  "type": "viewLink",
+                  "format": "link",
+                  "href": "/",
                   "item": [
                     {
-                      "category": "view",
-                      "type": "viewImage",
-                      "className": ["w-10", "h-10", "grayscale", "mb-1", "select-none", "opacity-30"],
-                      "filename": "logo3.svg"
-                    }
-                  ],
-                  "offline": true
-                },
-                {
-                  "type": "connection",
-                  "item": [
+                      "type": "connection",
+                      "item": [
+                        {
+                          "category": "view",
+                          "type": "viewImage",
+                          "className": ["w-10", "h-10", "grayscale", "mb-1", "select-none", "opacity-30"],
+                          "filename": "logo3.svg"
+                        }
+                      ],
+                      "offline": true
+                    },
                     {
-                      "category": "view",
-                      "type": "viewImage",
-                      "className": ["w-10", "h-10", "mb-1", "select-none"],
-                      "filename": "logo3.svg"
+                      "type": "connection",
+                      "item": [
+                        {
+                          "category": "view",
+                          "type": "viewImage",
+                          "className": ["w-10", "h-10", "mb-1", "select-none"],
+                          "filename": "logo3.svg"
+                        }
+                      ]
                     }
                   ]
                 }

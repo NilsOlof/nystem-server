@@ -11,7 +11,6 @@ export default (app) => {
 
       if (type === "text/html") url = "index.html";
 
-      // Only serve files inside the build folder
       const filePath = resolve(buildFolder, `.${url.startsWith("/") ? "" : "/"}${url}`);
       if (!filePath.startsWith(buildFolder + sep)) {
         app.file.event("response", { id, type, data: "file not found", statusCode: 404, closed: true });
@@ -24,8 +23,8 @@ export default (app) => {
           data = await fs.readFile(filePath);
 
           cache[url] =
-            url.startsWith("/assets/index-") && url.endsWith(".js")
-              ? `window.___settings___ = ${JSON.stringify(app.settings.client)};${data.toString()}`
+            url.startsWith("/assets/settings-") && url.endsWith(".js")
+              ? `const settings_default = ${JSON.stringify(app.settings.client)}; export { settings_default };`
               : data;
         }
 

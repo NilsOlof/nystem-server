@@ -3,14 +3,19 @@ export default (app) => {
 
   app.on("init", async () => {
     window.addEventListener("message", async ({ data }) => {
-      if (data.nystem !== "to") return;
+      if (data?.nystem !== "to") return;
 
-      let target = app;
-      if (data.path) {
-        const parts = data.path.split(".");
-        parts.forEach((part) => {
-          target = target[part];
-        });
+      let target = data.path ? data.path.split(".").reduce((target, part) => target?.[part], app) : app;
+      if (
+        (data.on && typeof target?.on !== "function") ||
+        (data.off && typeof target?.off !== "function") ||
+        (data.event && typeof target?.event !== "function")
+      ) {
+        window.postMessage(
+          { ...data, error: `DevTools target unavailable: ${data.path || "app"}`, nystem: "from" },
+          "*",
+        );
+        return;
       }
       if (data.on) {
         const listnerId = app.uuid();

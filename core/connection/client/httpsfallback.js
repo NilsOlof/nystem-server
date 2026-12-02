@@ -5,7 +5,10 @@ export default (app) => {
       ? `http${app.settings.secure ? "s" : ""}://${app.settings.domain}`
       : window.location.origin,
   ).href;
+  const tab = app.uuid();
   let state = "notconnected";
+  let receiving = false;
+  let admitted = false;
 
   const onEmit = async (body) => {
     try {
@@ -15,10 +18,7 @@ export default (app) => {
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(30000),
       });
-      const data = await response.json();
-
-      app.connection.event(data.type, data);
-      return data;
+      return await response.json();
     } catch (error) {
       app.event("clientLog", { message: "Fallback request failed", type: body.type, error: error.message });
       if (state === "fallback") {
@@ -31,25 +31,44 @@ export default (app) => {
   };
 
   const receive = async () => {
+    if (receiving) return;
+    receiving = true;
     while (state === "fallback") {
       try {
         const response = await fetch(url, {
           method: "post",
           credentials: "include",
-          body: JSON.stringify({ type: "receive" }),
+          body: JSON.stringify({ type: "receive", tab }),
           signal: AbortSignal.timeout(35000),
         });
-        const { messages = [] } = await response.json();
+        if (response.status === 429) {
+          if (state === "fallback" && admitted) {
+            admitted = false;
+            app.event("clientLog", { message: "Fallback tab limit reached" });
+            app.connection.off("emit", onEmit);
+            app.connection.event("connection", { connected: false, fallback: true });
+          }
+          continue;
+        }
+        if (!response.ok) throw new Error(`Fallback receive status ${response.status}`);
+        const { messages } = await response.json();
+        if (!Array.isArray(messages)) throw new Error("Invalid fallback receive response");
+        if (state === "fallback" && !admitted) {
+          admitted = true;
+          app.connection.on("emit", onEmit);
+          app.connection.event("connection", { connected: true, fallback: true });
+        }
         for (const message of messages) app.connection.event(message.type, message);
       } catch (error) {
         app.event("clientLog", { message: "Fallback receive failed", error: error.message });
-        if (state !== "fallback") return;
-        state = "notconnected";
-        app.connection.off("emit", onEmit);
-        app.connection.event("connection", { connected: false, fallback: true });
-        return;
+        if (state === "fallback") {
+          state = "notconnected";
+          app.connection.off("emit", onEmit);
+          app.connection.event("connection", { connected: false, fallback: true });
+        }
       }
     }
+    receiving = false;
   };
 
   app.connection.on("connection", 60, ({ connected, fallback }) => {
@@ -84,8 +103,7 @@ export default (app) => {
     }
 
     state = "fallback";
-    app.connection.on("emit", onEmit);
-    app.connection.event("connection", { connected: true, fallback: true });
+    admitted = false;
     receive();
   });
 };

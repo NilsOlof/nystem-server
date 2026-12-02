@@ -8,9 +8,7 @@ const Loading = () => {
     return () => clearTimeout(delayTimer);
   }, []);
 
-  return state.inDelay ? null : (
-    <div className="loading m-2 rounded-lg shadow h-2" />
-  );
+  return state.inDelay ? null : <div className="loading m-2 rounded-lg shadow h-2" />;
 };
 
 export default Loading;

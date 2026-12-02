@@ -29,11 +29,7 @@ const StyleOnOverRemove = ({ model, path, children }) => {
 
   if (invert) over = !over;
   if (over)
-    return (
-      <Wrapper className={className}>
-        {children || <ContentTypeRender path={path} items={item} />}
-      </Wrapper>
-    );
+    return <Wrapper className={className}>{children || <ContentTypeRender path={path} items={item} />}</Wrapper>;
 
   return null;
 };

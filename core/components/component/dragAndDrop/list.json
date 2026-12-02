@@ -1,38 +1,10 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "hoverClassName",
-      "text": "Class when hover over",
-      "type": "gridselect"
-    },
-    {
-      "type": "text",
-      "id": "valueType",
-      "text": "Value type"
-    },
-    {
-      "text": "Field",
-      "id": "field",
-      "type": "dropReference",
-      "namefield": "text",
-      "field": "id",
-      "limit": 1
-    },
-    {
-      "id": "minHeight",
-      "text": "Min height",
-      "type": "int"
-    },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "hoverClassName", "text": "Class when hover over", "type": "gridselect" },
+    { "type": "text", "id": "valueType", "text": "Value type" },
+    { "text": "Field", "id": "field", "type": "dropReference", "namefield": "text", "field": "id", "limit": 1 },
+    { "id": "minHeight", "text": "Min height", "type": "int" },
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

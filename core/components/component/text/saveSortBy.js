@@ -1,10 +1,5 @@
 import { useContext, useEffect, useRef } from "react";
-import {
-  Wrapper,
-  DatabaseSearchContext,
-  Icon,
-  useRouterQueryStore,
-} from "nystem-components";
+import { Wrapper, DatabaseSearchContext, Icon, useRouterQueryStore } from "nystem-components";
 import app from "nystem";
 
 const TextSaveSortBy = ({ model, view }) => {
@@ -41,13 +36,7 @@ const TextSaveSortBy = ({ model, view }) => {
 
   useEffect(() => {
     const setSearch = (search) =>
-      state.current
-        ? {
-            ...search,
-            reverse: state.current === "rev",
-            sortby: id,
-          }
-        : search;
+      state.current ? { ...search, reverse: state.current === "rev", sortby: id } : search;
 
     view.on("setSearch", 200, setSearch);
 
@@ -57,19 +46,9 @@ const TextSaveSortBy = ({ model, view }) => {
   }, [id, view]);
 
   return (
-    <Wrapper
-      className={[className, "flex items-center"]}
-      renderAs="a"
-      href={id}
-      onClick={handleSort}
-    >
+    <Wrapper className={[className, "flex items-center"]} renderAs="a" href={id} onClick={handleSort}>
       <Wrapper renderAs="span">{`${app.t(text)} `}</Wrapper>
-      {sortbyId === id ? (
-        <Icon
-          icon={`arrow-${reverse1 ? "down" : "up"}`}
-          className="ml-1 h-4 w-4 font-bold"
-        />
-      ) : null}
+      {sortbyId === id ? <Icon icon={`arrow-${reverse1 ? "down" : "up"}`} className="ml-1 h-4 w-4 font-bold" /> : null}
     </Wrapper>
   );
 };

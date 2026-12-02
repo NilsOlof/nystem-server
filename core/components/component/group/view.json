@@ -1,11 +1,7 @@
 {
   "text": "Group",
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
     {
       "addid": "format",
       "text": "Format",
@@ -16,11 +12,6 @@
       "typeFrom": "group"
     },
     { "id": "hideIfEmpty", "text": "Hide if empty", "type": "boolean" },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

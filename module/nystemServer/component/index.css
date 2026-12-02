@@ -117,6 +117,7 @@ body::-webkit-scrollbar-track {
 
 .h-full-minus {
   height: calc(100vh - 2.75rem);
+  overflow-y: auto;
 }
 
 .select-none {
@@ -133,6 +134,10 @@ body::-webkit-scrollbar-track {
 }
 
 @media (min-width: 1440px) {
+  main.h-full-minus:has(.server-overview-layout) {
+    overflow: hidden;
+  }
+
   .server-overview-layout {
     display: grid;
     grid-template-columns: var(--server-overview-width, 56rem) minmax(0, 1fr);
@@ -141,26 +146,26 @@ body::-webkit-scrollbar-track {
 
   .server-overview-list {
     max-width: var(--server-overview-width, 56rem);
+    max-height: calc(100vh - 2.75rem);
     min-width: 0;
+    overflow-y: auto;
   }
 
   .server-overview-box {
     display: block;
     position: fixed;
     top: 0;
-    right: 0.75rem;
-    bottom: 0.75rem;
+    right: 0;
+    bottom: 0;
     left: var(--server-overview-width, 56rem);
     z-index: 10;
     margin: 0;
-    border: 1px solid #374151;
-    border-radius: 0.5rem;
     background: #111827;
     overflow: hidden;
   }
 
-  .server-overview-box .h-\[calc\(100vh-64px\)\] {
-    height: calc(100vh - 0.75rem);
+  .server-overview-box .git-workspace {
+    height: 100vh;
   }
   .server-overview-divider {
     display: block;

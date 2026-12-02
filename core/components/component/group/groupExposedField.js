@@ -7,27 +7,13 @@ const GroupGroupExposedField = ({ model, view }) => {
 
   const option = [];
 
-  if (!hideFalse)
-    option.push({
-      _id: "false",
-      text: falseText || "False",
-    });
-  if (!hideTrue)
-    option.push({
-      _id: "true",
-      text: trueText || "True",
-    });
+  if (!hideFalse) option.push({ _id: "false", text: falseText || "False" });
+  if (!hideTrue) option.push({ _id: "true", text: trueText || "True" });
 
   return (
     <SelectInput
       view={view}
-      model={{
-        ...model,
-        clearButton: true,
-        selectAllOnFocus: true,
-        option,
-        limit: 1,
-      }}
+      model={{ ...model, clearButton: true, selectAllOnFocus: true, option, limit: 1 }}
       value={value}
       setValue={setValue}
     />

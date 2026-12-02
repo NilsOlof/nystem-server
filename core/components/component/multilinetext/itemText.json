@@ -1,33 +1,13 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "fallback",
-      "text": "Fallback",
-      "type": "text"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "fallback", "text": "Fallback", "type": "text" },
     {
       "id": "renderAs",
       "text": "Render as",
       "type": "select",
       "render": "button",
-      "option": [
-        "h1",
-        "h2",
-        "h3",
-        "h4",
-        "h5",
-        "h6",
-        "p",
-        "span",
-        "div",
-        "section",
-        "nav"
-      ],
+      "option": ["h1", "h2", "h3", "h4", "h5", "h6", "p", "span", "div", "section", "nav"],
       "limit": 1
     }
   ]

@@ -1,0 +1,12 @@
+{
+  "item": [
+    { "id": "tabs", "text": "Tabs", "type": "viewCreator", "expanded": true },
+    { "id": "className", "text": "Wrapper class", "type": "gridselect" },
+    { "id": "tabListClassName", "text": "Tab list class", "type": "gridselect" },
+    { "id": "tabClassName", "text": "Tab class", "type": "gridselect" },
+    { "id": "activeTabClassName", "text": "Active tab class", "type": "gridselect" },
+    { "id": "inactiveTabClassName", "text": "Inactive tab class", "type": "gridselect" },
+    { "id": "contentClassName", "text": "Content class", "type": "gridselect" },
+    { "id": "saveId", "text": "URL parameter", "type": "text" }
+  ]
+}

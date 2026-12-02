@@ -26,10 +26,7 @@ const ViewListSortable = ({ model, view }) => {
   }
   const setValue = (value) => {
     value.forEach((id, index) => {
-      app.database[view.contentType].save({
-        fields: true,
-        data: { _id: id, [model.sortField]: index },
-      });
+      app.database[view.contentType].save({ fields: true, data: { _id: id, [model.sortField]: index } });
     });
   };
 
@@ -53,6 +50,7 @@ const ViewListSortable = ({ model, view }) => {
         items={value.map(createItem)}
         setValue={setValue}
         handle={model.handle}
+        type={view.contentType}
       />
     </Wrapper>
   );

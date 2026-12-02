@@ -5,7 +5,12 @@ const Link = ({ to, className, match, children, addSearch }) => {
 
   if ((to === pathname || !to) && !search)
     return (
-      <Wrapper className={[className, isMatch && "active"]}>{children}</Wrapper>
+      <Wrapper
+        className={[className, isMatch && "active"]}
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      >
+        {children}
+      </Wrapper>
     );
 
   return (

@@ -25,16 +25,16 @@ const DevtoolsAssistant = ({ model }) => {
     const clear = () => {
       requests.forEach(({ requestId, timer }) => {
         clearTimeout(timer);
-        reply(requestId, { error: "Assistant reads were not approved" });
+        reply(requestId, { error: "Assistant access was not approved" });
       });
       requests = [];
       readers = {};
       update();
     };
 
-    const read = async ({ requestId, requester, login, site, action, contentType, query = {} }) => {
-      if (!["get", "search"].includes(action) || !/^\w+$/.test(contentType))
-        return reply(requestId, { error: "Only get and search reads are allowed" });
+    const run = async ({ requestId, requester, login, site, action, contentType, query = {} }) => {
+      if (!["get", "search", "save"].includes(action) || !/^\w+$/.test(contentType))
+        return reply(requestId, { error: "Only get, search and save are allowed" });
 
       const grant = readers[requester];
       const { id, filter, sortby, reverse, count, position } = query;
@@ -50,16 +50,18 @@ const DevtoolsAssistant = ({ model }) => {
         contentType,
         ...(action === "get"
           ? { id }
-          : {
-              filter,
-              sortby,
-              reverse,
-              count: Math.min(Math.max(count, 1) || 20, 100),
-              position: Math.max(Number(position), 0) || 0,
-            }),
+          : action === "save"
+            ? { data: query.data, fields: query.fields }
+            : {
+                filter,
+                sortby,
+                reverse,
+                count: Math.min(Math.max(count, 1) || 20, 100),
+                position: Math.max(Number(position), 0) || 0,
+              }),
       });
       if (replyOrigin !== site) return reply(requestId, { error: error || "The reply came from another site" });
-      if (readers[requester] !== grant) return reply(requestId, { error: "Assistant reads were stopped" });
+      if (readers[requester] !== grant) return reply(requestId, { error: "Assistant access was stopped" });
       if (new Blob([JSON.stringify(data) || ""]).size > 5 * 1024 * 1024)
         return reply(requestId, { error: "The result is larger than 5 MB; narrow the query" });
 
@@ -69,11 +71,12 @@ const DevtoolsAssistant = ({ model }) => {
       reply(requestId, { data, total, searchTotal, error });
     };
 
-    const onRead = (request) => {
+    const onRequest = (request) => {
       if (request.site !== origin) return reply(request.requestId, { error: "The DevTools tab is on another site" });
-      if (readers[request.requester]) return read(request);
+      const grant = readers[request.requester];
+      if (grant && (request.action !== "save" || grant.saves)) return run(request);
 
-      const answer = (allow) => {
+      const answer = (allow, saves) => {
         clearTimeout(request.timer);
         requests = requests.filter((item) => item !== request);
         if (allow) {
@@ -81,6 +84,7 @@ const DevtoolsAssistant = ({ model }) => {
             ...readers,
             [request.requester]: {
               login: request.login,
+              saves,
               stop: () => {
                 const { [request.requester]: removed, ...rest } = readers;
                 readers = rest;
@@ -88,8 +92,12 @@ const DevtoolsAssistant = ({ model }) => {
               },
             },
           };
-          read(request);
-        } else reply(request.requestId, { error: "Assistant reads were not approved" });
+        }
+        if (allow && (request.action !== "save" || saves)) run(request);
+        else
+          reply(request.requestId, {
+            error: allow ? "Assistant saves were not approved" : "Assistant access was not approved",
+          });
         update();
       };
       request.answer = answer;
@@ -113,13 +121,13 @@ const DevtoolsAssistant = ({ model }) => {
 
     window.chrome.tabs.get(tabId, (tab) => setOrigin(tab.url));
     window.chrome.tabs.onUpdated.addListener(onUpdated);
-    app.connection.on("devtoolsAssistantRead", onRead);
+    app.connection.on("devtoolsAssistantRequest", onRequest);
     app.connection.on("connection", onConnection);
     app.on("login", register);
 
     return () => {
       window.chrome.tabs.onUpdated.removeListener(onUpdated);
-      app.connection.off("devtoolsAssistantRead", onRead);
+      app.connection.off("devtoolsAssistantRequest", onRequest);
       app.connection.off("connection", onConnection);
       app.off("login", register);
       clear();
@@ -136,17 +144,22 @@ const DevtoolsAssistant = ({ model }) => {
           <span className="min-w-0 flex-1 truncate font-mono text-xs">
             {login} {action} {contentType} {JSON.stringify(query || {})}
           </span>
-          <Button size="xs" type="primary" onClick={() => answer(true)}>
-            Allow assistant reads
+          <Button size="xs" type="primary" onClick={() => answer(true, false)}>
+            Read
+          </Button>
+          <Button size="xs" type="primary" onClick={() => answer(true, true)}>
+            Read and save
           </Button>
           <Button size="xs" onClick={() => answer(false)}>
             Deny
           </Button>
         </div>
       ))}
-      {Object.entries(approved).map(([requester, { login, stop }]) => (
+      {Object.entries(approved).map(([requester, { login, saves, stop }]) => (
         <div key={requester} className="flex items-center gap-2 py-1">
-          <span className="min-w-0 flex-1 truncate">{login} can read this site</span>
+          <span className="min-w-0 flex-1 truncate">
+            {login} can {saves ? "read and save" : "read"} this site
+          </span>
           <Button size="xs" onClick={stop}>
             Stop
           </Button>

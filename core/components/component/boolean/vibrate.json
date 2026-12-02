@@ -1,14 +1,6 @@
 {
   "item": [
-    {
-      "type": "boolean",
-      "id": "atState",
-      "text": "At state"
-    },
-    {
-      "type": "text",
-      "id": "pattern",
-      "text": "Pattern"
-    }
+    { "type": "boolean", "id": "atState", "text": "At state" },
+    { "type": "text", "id": "pattern", "text": "Pattern" }
   ]
 }

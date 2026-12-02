@@ -1,10 +1,5 @@
 import { useContext } from "react";
-import {
-  DatabaseSearchContext,
-  Wrapper,
-  ContentTypeRender,
-  ContentTypeView,
-} from "nystem-components";
+import { DatabaseSearchContext, Wrapper, ContentTypeRender, ContentTypeView } from "nystem-components";
 
 import "./table.css";
 
@@ -55,11 +50,7 @@ const ViewListView = ({ model, view }) => {
           </Wrapper>
         </Wrapper>
         <Wrapper renderAs="tbody">
-          <ViewListRender
-            value={value.map((data) => ({ ...data, renderAs: "tr" }))}
-            model={model}
-            view={view}
-          />
+          <ViewListRender value={value.map((data) => ({ ...data, renderAs: "tr" }))} model={model} view={view} />
         </Wrapper>
       </Wrapper>
     );

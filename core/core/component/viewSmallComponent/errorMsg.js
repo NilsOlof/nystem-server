@@ -18,12 +18,7 @@ const ViewSmallComponentErrorMsg = ({ view, model }) => {
 
   const className = model.className ? model.className.join(" ") : "";
 
-  if (error)
-    return (
-      <Wrapper className={`ml-32 pl-12 text-red-500 ${className}`}>
-        {app.t(error)}
-      </Wrapper>
-    );
+  if (error) return <Wrapper className={`ml-32 pl-12 text-red-500 ${className}`}>{app.t(error)}</Wrapper>;
   return null;
 };
 

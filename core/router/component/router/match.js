@@ -3,8 +3,7 @@ import { ContentTypeRender, useLocation, Wrapper } from "nystem-components";
 const checkMatch = {
   start: (path, match) => path.startsWith(match.substring(0, match.length - 1)),
   end: (path, match) => path.endsWith(match.substring(1)),
-  includes: (path, match) =>
-    path.includes(match.substring(1, match.length - 1)),
+  includes: (path, match) => path.includes(match.substring(1, match.length - 1)),
   exact: (path, match) => path === match,
 };
 
@@ -18,8 +17,7 @@ const matchType = (path, match) => {
     match.find((match) => {
       checkType = match.endsWith("*") ? "start" : "exact";
 
-      if (match.startsWith("*"))
-        checkType = checkType === "start" ? "includes" : "end";
+      if (match.startsWith("*")) checkType = checkType === "start" ? "includes" : "end";
 
       return checkMatch[checkType](path, match);
     }) && checkType

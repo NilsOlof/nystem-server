@@ -7,14 +7,8 @@ export default async (app) => {
 
     app.file.event("response", {
       id,
-      headers: {
-        "Cache-Control": `max-age=0, must-revalidate`,
-        "Content-Type": type,
-      },
-      data: await app.fs.readFile(
-        `${app.__dirname}/core/pwa/reset.html`,
-        "utf8",
-      ),
+      headers: { "Cache-Control": `max-age=0, must-revalidate`, "Content-Type": type },
+      data: await app.fs.readFile(`${app.__dirname}/core/pwa/reset.html`, "utf8"),
       closed: true,
     });
 

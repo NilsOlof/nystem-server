@@ -1,192 +1,259 @@
-const hourInMs = 1000 * 60 * 60;
-import { constants } from "node:buffer";
+import { appendFile, copyFile, open, rename } from "node:fs/promises";
+import { dirname } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 
 export default async (app) => {
   const { fs } = app;
 
-  const stringify =
-    app.debug && !app.settings.spacelessDb
-      ? (data) => JSON.stringify(data, null, "\t")
-      : (data) => JSON.stringify(data);
-
-  let resave = false;
-
-  const rmLast = (contents) => {
-    let pos = contents.length;
-    let ch;
-    while (!"[]{}".includes(ch) && pos > 0) ch = contents[--pos];
-
-    if (ch !== "]") return contents;
-    resave = true;
-    return contents.substring(0, pos);
-  };
-  const dbMaxStringLength =
-    app.settings.dbMaxStringLength || constants.MAX_STRING_LENGTH;
-
-  const parseFile = (path) => {
-    const buffer = fs.readFileSync(path);
-    if (dbMaxStringLength > buffer.length)
-      return JSON.parse(`${rmLast(fs.readFileSync(path, "utf8"))}]`);
-
-    let curlyCount = 0;
-    let itemCount = 0;
-    let out = [];
-    let bufPos = 0;
-    let pos = -1;
-    let data = "";
-    const buAddLen = dbMaxStringLength;
-
+  function* readEvents(filePath, jsonl, metadata) {
+    const file = fs.openSync(filePath, "r");
+    const buffer = Buffer.allocUnsafe(4 * 1024 * 1024);
     const decoder = new StringDecoder("utf8");
-
-    while (pos <= data.length + 1) {
-      pos++;
-
-      if (pos === data.length) {
-        if (bufPos === buffer.length) continue;
-        const form = bufPos;
-        bufPos =
-          buffer.length < bufPos + buAddLen ? buffer.length : bufPos + buAddLen;
-        data += decoder.write(buffer.slice(form, bufPos));
-      }
-
-      if (data[pos] === "{") {
-        curlyCount++;
-      } else if (data[pos] === "}") {
-        curlyCount--;
-        if (curlyCount < 0) curlyCount = 0;
-
-        if (curlyCount === 0) {
-          itemCount++;
-
-          if (itemCount > 300000) {
-            try {
-              const items = JSON.parse(
-                `[${data.substring(data.indexOf("{"), pos + 1)}]`,
-              );
-              out = out.concat(items);
-            } catch (e) {
-              console.log(
-                `fail ${path} ${itemCount} ${pos} ${buffer.length}`,
-                e,
-              );
-            }
-
-            data = data.substring(pos);
-            pos = -1;
-            itemCount = 0;
-          }
-        }
-      }
-    }
-
+    const structure = /["{}[\]]/g;
+    const quote = /["\\]/g;
+    let state = jsonl ? "record" : "array";
+    let empty = true;
+    let depth = 0;
+    let quoted = false;
+    let text = "";
+    let position = 0;
+    let start = 0;
+    let last = "";
+    metadata.count = 0;
     try {
-      const items = JSON.parse(
-        `[${data.substring(data.indexOf("{"), pos + 1)}]`,
-      );
-      out = out.concat(items);
-    } catch (e) {
-      console.log(`fail at last ${path} ${itemCount} ${pos} ${data.length}`, e);
-      console.log(`[${data.substring(pos - 20)}]`);
+      for (;;) {
+        const length = fs.readSync(file, buffer, 0, buffer.length, null);
+        const chunk = length ? decoder.write(buffer.subarray(0, length)) : decoder.end();
+        if (chunk) last = chunk[chunk.length - 1];
+        if (depth) {
+          text = text.slice(start) + chunk;
+          position -= start;
+          start = 0;
+        } else {
+          text = chunk;
+          position = 0;
+        }
+        while (position < text.length) {
+          if (depth) {
+            const pattern = quoted ? quote : structure;
+            pattern.lastIndex = position;
+            const match = pattern.exec(text);
+            if (!match) {
+              position = text.length;
+              break;
+            }
+            position = pattern.lastIndex;
+            if (quoted) {
+              if (match[0] === "\\") position++;
+              else quoted = false;
+            } else if (match[0] === '"') quoted = true;
+            else if (match[0] === "{" || match[0] === "[") depth++;
+            else if (!--depth) {
+              metadata.count++;
+              yield text.slice(start, position);
+              state = "separator";
+              empty = false;
+            }
+            continue;
+          }
+          const char = text[position++];
+          if (/\s/.test(char)) {
+            if (jsonl && char === "\n" && state === "separator") state = "record";
+            continue;
+          }
+          if (!jsonl && state === "array" && char === "[") {
+            state = "record";
+            continue;
+          }
+          if (!jsonl && state === "separator" && char === ",") {
+            state = "record";
+            continue;
+          }
+          if (!jsonl && char === "]" && (state === "separator" || (state === "record" && empty))) {
+            state = "end";
+            continue;
+          }
+          if (state !== "record" || char !== "{")
+            throw new SyntaxError(`Invalid event storage ${filePath} after record ${metadata.count}`);
+          depth = 1;
+          start = position - 1;
+        }
+        if (!length) break;
+      }
+      if (depth || state === "array" || (!jsonl && state === "record" && !empty))
+        throw new SyntaxError(`Incomplete event storage ${filePath} after record ${metadata.count}`);
+      metadata.canonical = jsonl ? last === "\n" || !metadata.count : state !== "end";
+    } finally {
+      fs.closeSync(file);
     }
+  }
 
-    return out;
+  const syncDirectory = async (filePath) => {
+    if (process.platform === "win32") return;
+    const directory = await open(dirname(filePath));
+    try {
+      await directory.sync();
+    } finally {
+      await directory.close();
+    }
   };
 
-  app.eventStorageFile = (path, deFaultVal = []) => {
-    let compress = false;
+  const replaceCopy = async (source, target) => {
+    await copyFile(source, `${target}.tmp`);
+    const file = await open(`${target}.tmp`, "r+");
+    try {
+      await file.sync();
+    } finally {
+      await file.close();
+    }
+    await rename(`${target}.tmp`, target);
+    await syncDirectory(target);
+  };
+
+  app.eventStorageFile = (path, deFaultVal = [], options = {}) => {
+    const jsonl = options.format === "jsonl";
+    const stringify = (item) =>
+      JSON.stringify(item, null, !jsonl && app.debug && !app.settings.spacelessDb ? "\t" : undefined);
+    const filePath = `${path}.${jsonl ? "jsonl" : "json"}`;
+    const backup = `${filePath}.backup`;
     const waitName = `eventStorageFile${path}`;
-    app.waitInLine.init(waitName);
-
-    fs.ensureDir(path.split("/").slice(0, -1).join("/"));
-
-    const load = (path) => {
+    app.waitInLine.init(waitName, { timeOut: 2 ** 31 - 1 });
+    fs.ensureDirSync(dirname(filePath));
+    let data = deFaultVal;
+    let source;
+    let existing = false;
+    let metadata;
+    for (const candidate of jsonl ? [filePath, backup] : [filePath, backup, `${path}0.json`, `${path}1.json`]) {
+      if (!fs.existsSync(candidate)) continue;
+      existing = true;
+      metadata = {};
       try {
-        if (!fs.existsSync(path)) return false;
-        const stTime = performance.now();
+        const started = performance.now();
+        const events = readEvents(candidate, jsonl, metadata);
+        if (options.load) options.load(events);
+        else {
+          const records = new Map();
+          for (const event of events) {
+            const item = JSON.parse(event);
+            records.delete(item._id);
+            if (!item.__deleted) records.set(item._id, item);
+          }
+          data = [...records.values()];
+        }
+        source = candidate;
+        console.log(`load ${candidate} ${(performance.now() - started).toFixed(2)}ms`);
+        break;
+      } catch (error) {
+        console.error("eventStorageFile:", `Unable to load ${candidate}`, error);
+      }
+    }
+    if (existing && !source) throw new Error(`No readable event storage or recovery copy for ${filePath}`);
+    if (!source && options.load) options.load(deFaultVal.map((item) => JSON.stringify(item)));
+    if (source && source !== filePath) console.error("eventStorageFile:", `Recovering ${filePath} from ${source}`);
 
-        const result = parseFile(path, "utf8");
-        result.reverse();
-        const ids = {};
-        const data = result.filter((item) => {
-          if (ids[item._id]) return false;
-          ids[item._id] = true;
-          if (item.__deleted) return false;
-          return true;
-        });
-        data.reverse();
+    let initialized = !!source;
+    let hasEntries = !!metadata?.count;
+    let compress = false;
 
-        console.log(
-          `ev load ${path} ${(performance.now() - stTime).toFixed(2)}ms`,
-        );
-        return data;
-      } catch (e) {
-        console.log(e);
-        return false;
+    const persist = async (operation) => {
+      try {
+        return await operation();
+      } catch (error) {
+        initialized = false;
+        console.error("eventStorageFile:", `Persistence failed for ${filePath}`, error);
+        throw error;
       }
     };
 
-    resave = false;
-    let data = load(`${path}0.json`) || load(`${path}1.json`) || load(`${path}.json`);
-
-    if (!data) {
-      console.log(`ev load ${path} deFaultVal`);
-      data = deFaultVal;
+    function* snapshot() {
+      if (options.snapshot) {
+        yield* [...options.snapshot()];
+        return;
+      }
+      const records = data.slice();
+      const chunkSize = 10000;
+      yield "[";
+      for (let position = 0; position < records.length; position += chunkSize)
+        yield `${position ? "," : ""}${stringify(records.slice(position, position + chunkSize)).slice(1, -1)}`;
     }
-    const chunk = 400000;
-    const saveFile = () => {
-      const stTime = performance.now();
-      app.waitInLine.waitInLine(waitName, async () => {
-        if (data.length > chunk) {
-          await fs.writeFile(
-            `${path}.json`,
-            rmLast(stringify(data.slice(0, chunk))),
-          );
 
-          let pos = 0;
-          while (data.length > pos) {
-            pos += data.length < pos + chunk ? data.length - pos : chunk;
-            const saveData = data.slice(pos, pos + chunk);
-            if (saveData.length)
-              await fs.appendFile(
-                `${path}.json`,
-                `,${rmLast(stringify(saveData).substring(1))}`,
-              );
-          }
-        } else await fs.writeFile(`${path}.json`, rmLast(stringify(data)));
+    const writeSnapshot = async () => {
+      const file = await open(`${filePath}.tmp`, "w");
+      try {
+        let containsRecords = false;
+        for (const chunk of snapshot()) {
+          if (!containsRecords) containsRecords = chunk.includes("{");
+          await file.writeFile(chunk);
+        }
+        await file.sync();
+        hasEntries = containsRecords;
+      } finally {
+        await file.close();
+      }
+      await rename(`${filePath}.tmp`, filePath);
+      await syncDirectory(filePath);
+      await replaceCopy(filePath, backup);
+      initialized = true;
+      compress = false;
+    };
+
+    const saveFile = () => app.waitInLine.waitInLine(waitName, () => persist(writeSnapshot));
+    const ready = source
+      ? app.waitInLine.waitInLine(waitName, () =>
+          persist(async () => {
+            if (source !== filePath) await replaceCopy(source, filePath);
+            if (!metadata.canonical) await writeSnapshot();
+            else await replaceCopy(filePath, backup);
+          }),
+        )
+      : Promise.resolve();
+
+    let pending = [];
+    let draining = false;
+
+    const drain = async () => {
+      do {
+        const batch = pending;
+        pending = [];
+        await persist(async () => {
+          if (!initialized) await writeSnapshot();
+          const events = batch.map(({ event }) => event);
+          const entry = jsonl ? `${events.join("\n")}\n` : `${hasEntries ? "," : ""}${events.join(",")}`;
+          await appendFile(filePath, entry, { flush: options.flush ?? true });
+          hasEntries = true;
+          compress = true;
+          batch.forEach(({ resolve }) => resolve());
+          await appendFile(backup, entry, { flush: options.flush ?? true });
+        }).catch((error) => batch.forEach(({ reject }) => reject(error)));
+      } while (pending.length && !app.waitInLine.waitInLineCount(waitName));
+      if (pending.length) app.waitInLine.waitInLine(waitName, drain);
+      else draining = false;
+    };
+
+    const save = (item) =>
+      new Promise((resolve, reject) => {
+        pending.push({ event: stringify(item), resolve, reject });
+        if (draining) return;
+        draining = true;
+        app.waitInLine.waitInLine(waitName, drain);
       });
-      console.log(
-        `Save full ${path} ${(performance.now() - stTime).toFixed(2)}ms`,
-      );
-    };
-    if (resave) saveFile();
 
-    setInterval(
+    const timer = setInterval(
       () => {
-        if (!compress) return;
-        saveFile();
-        compress = false;
+        if (compress) saveFile().catch((error) => console.error("eventStorageFile:", error));
       },
-      hourInMs * 4 + Math.trunc((Math.random() * hourInMs) / 4),
+      4 * 60 * 60 * 1000 + Math.trunc(Math.random() * 15 * 60 * 1000),
     );
-
-    const appendFile = async (allData, item) => {
-      data = allData;
-      if (data.length < 5) return saveFile();
-
-      compress = true;
-
-      const stTime = performance.now();
-      await app.waitInLine.waitInLine(waitName, () =>
-        fs.appendFile(`${path}.json`, `,${stringify(item)}`),
-      );
-      console.log(`Save ${path} ${(performance.now() - stTime).toFixed(2)}ms`);
-    };
+    app.on("exit", -50, () => {
+      clearInterval(timer);
+      return app.waitInLine.waitInLine(waitName, () => undefined);
+    });
 
     return {
-      get: () => data,
-      save: (allData, item) => appendFile(allData, item),
-      delete: (allData, _id) => appendFile(allData, { _id, __deleted: true }),
+      get: () => (options.load ? undefined : data),
+      ready,
+      save,
+      delete: (_id) => save({ _id, __deleted: true }),
       saveFile,
     };
   };

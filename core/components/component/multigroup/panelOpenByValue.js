@@ -11,8 +11,7 @@ const MultigroupPanelOpenByValue = ({ model, view, path }) => {
       const parentVal = view.getValue(path);
       if (!parentVal) return;
 
-      let setExpanded =
-        Object.keys(view.getValue(path)).length > model.keyCount;
+      let setExpanded = Object.keys(view.getValue(path)).length > model.keyCount;
       if (model.invert) setExpanded = !setExpanded;
 
       if (setExpanded && !expanded) toggleExpand(setExpanded);

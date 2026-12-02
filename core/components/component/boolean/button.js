@@ -1,13 +1,10 @@
 import { Button, Icon } from "nystem-components";
 import app from "nystem";
 
-const classNames = (className) =>
-  !className ? [] : className instanceof Array ? className : [className];
+const classNames = (className) => (!className ? [] : className instanceof Array ? className : [className]);
 
 const BooleanButton = ({ setValue, model, value }) => {
-  const [text, className = []] = (
-    value ? model.text : model.falseText || model.text
-  ).split(":");
+  const [text, className = []] = (value ? model.text : model.falseText || model.text).split(":");
 
   return (
     <Button
@@ -26,6 +23,7 @@ const BooleanButton = ({ setValue, model, value }) => {
         "location-dot",
         "terminal-solid",
         "brands-github",
+        "power-off",
         "robot",
       ].includes(text) ? (
         <Icon className="h-4 w-4" icon={text} alt={text} />

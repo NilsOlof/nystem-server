@@ -19,8 +19,7 @@ const ReferenceFirst = ({ model, view, value = [] }) => {
     />
   );
 
-  if (model.wrapper)
-    return <InputWrapper model={model}>{option(value)}</InputWrapper>;
+  if (model.wrapper) return <InputWrapper model={model}>{option(value)}</InputWrapper>;
 
   return <Wrapper className={className}>{option(value)}</Wrapper>;
 };

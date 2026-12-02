@@ -1,16 +1,8 @@
 {
   "text": "Text",
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "cutPoint",
-      "text": "Cut at",
-      "type": "int"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "cutPoint", "text": "Cut at", "type": "int" },
     {
       "id": "renderAs",
       "text": "Render as",

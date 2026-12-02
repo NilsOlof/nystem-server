@@ -10,10 +10,8 @@ const RouterHistory = () => {
   const location = useLocation();
 
   let atNew =
-    history.reduce(
-      (found, item, index) => found || (location.key === item.key && index + 1),
-      false,
-    ) || history.length + 1;
+    history.reduce((found, item, index) => found || (location.key === item.key && index + 1), false) ||
+    history.length + 1;
 
   if (atNew === history.length + 1) {
     history = history.slice(0, at);

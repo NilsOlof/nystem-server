@@ -6,37 +6,28 @@ import "./input.css";
 
 const IntInput = ({ model, view, focus, setValue, value, className }) => {
   const [error, setValidated] = useValidator({ view, validate, value, model });
-  const { disabled, length, text, clearButton } = model;
+  const { disabled, length, text, clearButton, classNameInput = ["grow"] } = model;
   const [id] = useState(app.uuid);
 
-  const componentClassName = [
-    className,
-    ...(model.className || []),
-    "textInput",
-  ];
+  const componentClassName = [className, ...(model.className || []), "textInput"];
   if (clearButton) componentClassName.push("flex");
-
-  const inputClassName = ["textInputDefault"];
-  if (error) inputClassName.push("textInputError");
 
   return (
     <InputWrapper
       id={id}
-      model={{ ...model, classNameInput: "flex", classNameLabel: " " }}
+      model={{ ...model, classNameInput: "relative flex w-full", classNameLabel: " " }}
       error={error}
       className={componentClassName}
     >
       <Input
         id={id}
         placeholder={app.t(text)}
-        className={model.classNameInput}
+        className={classNameInput}
         value={!value && value !== 0 ? "" : value}
         maxLength={length}
         onChange={(value) => {
           const intVal = value.replace(/[^0-9-]/gim, "");
-          setValue(
-            intVal === "-" ? intVal : intVal ? parseInt(intVal, 10) : undefined,
-          );
+          setValue(intVal === "-" ? intVal : intVal ? parseInt(intVal, 10) : undefined);
         }}
         disabled={disabled}
         type="number"

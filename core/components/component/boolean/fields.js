@@ -5,13 +5,13 @@ const BooleanFields = ({ setValue, model, value, path = "" }) => {
 
   return (
     <Wrapper
+      renderAs={model.renderAs}
+      type={model.renderAs === "button" ? "button" : undefined}
+      aria-pressed={model.renderAs === "button" ? Boolean(value) : undefined}
       className={className}
       onClick={model.noOnClick ? undefined : () => setValue(!value)}
     >
-      <ContentTypeRender
-        path={path.replace(model.id, "")}
-        items={value ? itemTrue : itemFalse}
-      />
+      <ContentTypeRender path={path.replace(model.id, "")} items={value ? itemTrue : itemFalse} />
     </Wrapper>
   );
 };

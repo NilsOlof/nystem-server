@@ -1,11 +1,5 @@
 import { useEffect, useRef, useContext } from "react";
-import {
-  Button,
-  Wrapper,
-  useRouterQueryStore,
-  DatabaseSearchContext,
-  useLocation,
-} from "nystem-components";
+import { Button, Wrapper, useRouterQueryStore, DatabaseSearchContext, useLocation } from "nystem-components";
 
 import app from "nystem";
 
@@ -51,12 +45,8 @@ const ViewListPager = ({ view, model }) => {
     if (move === 1) setValue(next(search));
   };
 
-  const prev = () =>
-    search.position !== 0 ? search.position - search.count : -1;
-  const next = () =>
-    search.position + search.count < search.searchTotal
-      ? search.position + search.count
-      : -1;
+  const prev = () => (search.position !== 0 ? search.position - search.count : -1);
+  const next = () => (search.position + search.count < search.searchTotal ? search.position + search.count : -1);
 
   const hasPrev = prev() !== -1;
   const hasNext = next() !== -1;

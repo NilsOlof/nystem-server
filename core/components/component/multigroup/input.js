@@ -8,12 +8,7 @@ const fallback = {
     {
       type: "dragAndDrop",
       format: "list",
-      field: [
-        {
-          type: "multigroup",
-          id: "testmultigroup",
-        },
-      ],
+      field: [{ type: "multigroup", id: "testmultigroup" }],
       valueType: "multigroup",
       item: [
         {
@@ -25,24 +20,13 @@ const fallback = {
             {
               type: "bootstrap",
               item: [
-                {
-                  type: "dragAndDrop",
-                  format: "handle",
-                  icon: true,
-                },
+                { type: "dragAndDrop", format: "handle", icon: true },
                 {
                   type: "bootstrap",
                   format: "panelToggle",
                   icon: true,
                   className: ["grow", "flex", "items-center"],
-                  item: [
-                    {
-                      type: "text",
-                      id: "testmultigroup._id",
-                      format: "view",
-                      fallback: "Id",
-                    },
-                  ],
+                  item: [{ type: "text", id: "testmultigroup._id", format: "view", fallback: "Id" }],
                 },
                 {
                   type: "multigroup",
@@ -90,13 +74,7 @@ const fallback = {
           type: "bootstrap",
           format: "panelToggle",
           icon: true,
-          item: [
-            {
-              type: "viewText",
-              text: "{name}",
-              format: "view",
-            },
-          ],
+          item: [{ type: "viewText", text: "{name}", format: "view" }],
           className: ["grow", "flex", "items-center"],
         },
         {
@@ -128,8 +106,7 @@ const fallback = {
 // http://manager.localhost:9154/view/input/view_testmultigroup
 
 const replaceInObject = (item, fn) => {
-  if (item instanceof Array)
-    return item.map((item) => replaceInObject(item, fn));
+  if (item instanceof Array) return item.map((item) => replaceInObject(item, fn));
 
   if (typeof item === "object") {
     item = fn(item);
@@ -152,10 +129,7 @@ const MultigroupInput = ({ model, path }) => {
 
     if (item.item === "item") {
       // console.log(model);
-      return {
-        ...item,
-        item: model.item,
-      };
+      return { ...item, item: model.item };
     }
     if (item.text === "{name}") return { ...item, text: model.text };
     return { ...item };

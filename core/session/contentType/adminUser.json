@@ -2,32 +2,18 @@
   "_features": ["date", "password", "access"],
   "_roles": {},
   "name": "adminUser",
-  "default": {
-    "length": "50",
-    "text_mandatory": "Field is mandatory",
-    "mandatory": true,
-    "type": "text"
-  },
+  "default": { "length": "50", "text_mandatory": "Field is mandatory", "mandatory": true, "type": "text" },
   "item": [
-    {
-      "id": "name",
-      "text": "Name",
-      "text_mandatory": "Name is mandatory",
-      "mandatory": true,
-      "type": "text"
-    },
-    {
-      "id": "login",
-      "text": "Email",
-      "text_mandatory": "Email is mandatory",
-      "type": "text"
-    },
+    { "id": "name", "text": "Name", "text_mandatory": "Name is mandatory", "mandatory": true, "type": "text" },
+    { "id": "login", "text": "Email", "text_mandatory": "Email is mandatory", "type": "text" },
     {
       "id": "password",
       "text": "Password",
       "length": "5",
       "type": "password",
-      "text_mandatory": "Password is mandatory"
+      "text_mandatory": "Password is mandatory",
+      "authenticator": true,
+      "passkey": true
     },
     {
       "id": "role",
@@ -62,24 +48,10 @@
       "name": "input",
       "format": "input",
       "item": [
-        {
-          "id": "name",
-          "type": "text",
-          "category": "contentTypeField",
-          "format": "fallbackTitle"
-        },
+        { "id": "name", "type": "text", "category": "contentTypeField", "format": "fallbackTitle" },
         { "id": "name", "type": "text", "category": "contentTypeField" },
-        {
-          "id": "login",
-          "type": "text",
-          "category": "contentTypeField",
-          "mandatory": true
-        },
-        {
-          "id": "password",
-          "type": "password",
-          "category": "contentTypeField"
-        },
+        { "id": "login", "type": "text", "category": "contentTypeField", "mandatory": true },
+        { "id": "password", "type": "password", "category": "contentTypeField" },
         { "type": "viewButton", "category": "view" }
       ],
       "focus": true
@@ -88,12 +60,7 @@
       "name": "list",
       "format": "list",
       "item": [
-        {
-          "type": "viewText",
-          "category": "view",
-          "text": "Admin users",
-          "renderAs": "h1"
-        },
+        { "type": "viewText", "category": "view", "text": "Admin users", "renderAs": "h1" },
         {
           "type": "viewLink",
           "category": "view",
@@ -103,37 +70,37 @@
           "className": ["btn-primary"]
         },
         {
+          "type": "viewLink",
+          "category": "view",
+          "text": "Refresh YouTube OAuth",
+          "href": "/adminUser/googleauth/youtube",
+          "format": "button",
+          "className": ["btn-warning"]
+        },
+        {
           "category": "view",
           "type": "database",
           "format": "search",
-          "sortby": { "id": "_chdate", "text": "Change date" }
+          "sortby": { "id": "_chdate", "text": "Change date" },
+          "count": 20
         },
         {
           "type": "viewList",
-          "category": "view",
-          "renderFormat": "table",
-          "className": ["table-striped"],
-          "headerFields": [
-            {
-              "id": "_chdate",
-              "type": "date",
-              "category": "contentTypeField",
-              "format": "sortBy"
-            },
-            {
-              "id": "name",
-              "type": "text",
-              "category": "contentTypeField",
-              "format": "sortBy"
-            }
-          ],
+          "format": "dynamicInfinite",
           "item": [
-            { "id": "_chdate", "type": "date", "category": "view" },
             {
-              "id": "name",
-              "type": "text",
-              "category": "contentTypeField",
-              "format": "adminInputLink"
+              "type": "viewList",
+              "category": "view",
+              "renderFormat": "table",
+              "className": ["table-striped"],
+              "headerFields": [
+                { "id": "_chdate", "type": "date", "category": "contentTypeField", "format": "sortBy" },
+                { "id": "name", "type": "text", "category": "contentTypeField", "format": "sortBy" }
+              ],
+              "item": [
+                { "id": "_chdate", "type": "date", "category": "view" },
+                { "id": "name", "type": "text", "category": "contentTypeField", "format": "adminInputLink" }
+              ]
             }
           ]
         }
@@ -143,12 +110,7 @@
       "name": "login",
       "format": "input",
       "item": [
-        {
-          "type": "viewText",
-          "category": "view",
-          "text": "Log in",
-          "className": ["my-4"]
-        },
+        { "type": "viewText", "category": "view", "text": "Log in", "className": ["my-4"] },
         {
           "id": "login",
           "type": "text",
@@ -165,32 +127,25 @@
           "nolabel": true,
           "classNameInput": ["my-4"]
         },
-        {
-          "type": "viewSmallComponent",
-          "category": "view",
-          "format": "errorMsg"
-        },
-        {
-          "type": "viewButton",
-          "category": "view",
-          "format": "login",
-          "size": "sm",
-          "className": ["my-4", "w-32"]
-        }
+        { "type": "viewSmallComponent", "category": "view", "format": "errorMsg" },
+        { "type": "viewButton", "category": "view", "format": "login", "size": "sm", "className": ["my-4", "w-32"] }
       ],
       "focus": true,
       "addForm": true
     },
     {
-      "name": "view",
+      "name": "security",
+      "format": "input",
       "item": [
+        { "type": "viewText", "text": "Account security", "renderAs": "h1", "className": ["mb-4", "text-xl"] },
         {
-          "category": "contentTypeField",
-          "type": "text",
-          "id": "name",
-          "renderAs": "p"
+          "type": "session",
+          "format": "role",
+          "role": "logged-in",
+          "item": [{ "id": "password", "type": "password", "category": "contentTypeField", "format": "security" }]
         }
       ]
-    }
+    },
+    { "name": "view", "item": [{ "category": "contentTypeField", "type": "text", "id": "name", "renderAs": "p" }] }
   ]
 }

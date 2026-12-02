@@ -1,50 +1,32 @@
 import { useRef, useMemo, useEffect, useState } from "react";
 import app from "nystem";
-import {
-  InputWrapper,
-  useValidator,
-  Button,
-  Wrapper,
-  Select,
-} from "nystem-components";
+import { InputWrapper, useValidator, Button, Wrapper, Select, Icon } from "nystem-components";
 import validate from "./validate";
 
 const normalizeOption = ({ option, optionObj }) =>
   !option
     ? optionObj || []
-    : option.map((item) =>
-        typeof item === "string" || typeof item === "number"
-          ? {
-              _id: item,
-              text: item,
-            }
-          : item,
-      );
+    : option.map((item) => (typeof item === "string" || typeof item === "number" ? { _id: item, text: item } : item));
 
 const RenderButton = ({ option, handleChange, value, model }) => (
   <Wrapper className={model.classNameInput}>
-    {option.map(({ text, _id }) => (
+    {option.map(({ text, _id, icon }) => (
       <Button
         onClick={() => handleChange(_id)}
         className={model.classNameItem}
         key={_id}
         type={value.indexOf(_id) !== -1 ? "primary" : "secondary"}
         size={model.size || "xs"}
+        title={icon ? app.t(text) : undefined}
+        aria-label={icon ? app.t(text) : undefined}
       >
-        {app.t(text)}
+        {icon ? <Icon icon={icon} className="h-5 w-5" title={app.t(text)} /> : app.t(text)}
       </Button>
     ))}
   </Wrapper>
 );
 
-const RenderCheckbox = ({
-  model,
-  option,
-  handleChange,
-  value,
-  limit,
-  inline,
-}) => {
+const RenderCheckbox = ({ model, option, handleChange, value, limit, inline }) => {
   const ref = useRef();
   useEffect(() => {
     if (!ref.current || !model.focus) return;
@@ -72,16 +54,10 @@ const RenderCheckbox = ({
   );
 };
 
-const RenderDropdown = ({
-  option,
-  handleChange,
-  value,
-  placeholder,
-  model,
-}) => (
+const RenderDropdown = ({ option, handleChange, value, placeholder, model }) => (
   // eslint-disable-next-line jsx-a11y/no-onchange
   <Select
-    className={model.classNameInput || "w-full rounded border p-2"}
+    className={model.classNameInput || "w-full rounded border border-stone-200 p-2"}
     onChange={(e) => handleChange(e.target.value)}
     value={value[0]}
   >
@@ -96,11 +72,7 @@ const RenderDropdown = ({
   </Select>
 );
 
-const renderTypes = {
-  dropdown: RenderDropdown,
-  button: RenderButton,
-  checkbox: RenderCheckbox,
-};
+const renderTypes = { dropdown: RenderDropdown, button: RenderButton, checkbox: RenderCheckbox };
 
 const SelectInput = ({ model, value, view, setValue }) => {
   const [id] = useState(app.uuid);

@@ -1,25 +1,8 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "invert",
-      "text": "Invert",
-      "type": "boolean"
-    },
-    {
-      "id": "delay",
-      "text": "Delay",
-      "type": "int"
-    },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "invert", "text": "Invert", "type": "boolean" },
+    { "id": "delay", "text": "Delay", "type": "int" },
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

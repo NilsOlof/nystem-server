@@ -48,15 +48,14 @@ const MultigroupAddRemove = ({ model, view, setValue, value, path }) => {
       size={model.btnSize}
       title={action}
     >
-      {!model.buttonText ? (
+      {!model.buttonText || model.showIcon ? (
         <Icon
-          className={["h-4 w-4 ", action === "Add" && "rotate-45 transform"]}
+          className={["h-4 w-4", model.buttonText && "mr-2", action === "Add" && "rotate-45 transform"]}
           icon={action === "Up" ? "arrow-up" : "xmark"}
           title={action}
         />
-      ) : (
-        app.t(model.buttonText)
-      )}
+      ) : null}
+      {model.buttonText ? app.t(model.buttonText) : null}
     </Button>
   );
 };

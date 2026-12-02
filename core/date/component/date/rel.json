@@ -1,10 +1,6 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
     {
       "type": "select",
       "render": "checkbox",
@@ -13,20 +9,7 @@
       "inline": true,
       "option": ["year", "day", "hour", "minit"]
     },
-    {
-      "type": "switchButtons",
-      "item": [
-        {
-          "text": "Add unit",
-          "type": "boolean",
-          "id": "addSub"
-        }
-      ]
-    },
-    {
-      "type": "text",
-      "id": "fallback",
-      "text": "Fallback"
-    }
+    { "type": "switchButtons", "item": [{ "text": "Add unit", "type": "boolean", "id": "addSub" }] },
+    { "type": "text", "id": "fallback", "text": "Fallback" }
   ]
 }

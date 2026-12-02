@@ -2,14 +2,11 @@ export default (app) => {
   if (!app.fs.existsSync(`${app.__dirname}/web`)) return;
 
   if (app.fs.existsSync(`${app.__dirname}/files/icons.json`))
-    app.fs.copyFileSync(
-      `${app.__dirname}/files/icons.json`,
-      `${app.__dirname}/web/src/icons.json`,
-    );
+    app.fs.copyFileSync(`${app.__dirname}/files/icons.json`, `${app.__dirname}/web/src/icons.json`);
   else app.fs.writeFileSync(`${app.__dirname}/web/src/icons.json`, "{}");
 
   const iconpath = app.settings.iconsrcpath?.replace(/\\/g, "/");
-  if (!iconpath) return;
+  if (!iconpath || !app.fs.existsSync(iconpath)) return;
   const { fs } = app;
 
   const readPath = (path, paths = []) => {
@@ -17,8 +14,7 @@ export default (app) => {
 
     if (fs.statSync(path).isDirectory()) {
       const files = fs.readdirSync(path);
-      for (let i = 0; i < files.length; i++)
-        readPath(`${path}/${files[i]}`, paths);
+      for (let i = 0; i < files.length; i++) readPath(`${path}/${files[i]}`, paths);
     } else paths.push(path.replace(`${iconpath}/`, ""));
     return paths;
   };

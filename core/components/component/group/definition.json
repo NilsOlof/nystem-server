@@ -1,22 +1,8 @@
 {
   "viewFields": true,
   "item": [
-    {
-      "type": "text",
-      "text": "Label",
-      "id": "text",
-      "mandatory": true
-    },
-    {
-      "type": "text",
-      "text": "Id",
-      "id": "id",
-      "mandatory": true
-    },
-    {
-      "text": "Fields",
-      "type": "dynamicField",
-      "id": "item"
-    }
+    { "type": "text", "text": "Label", "id": "text", "mandatory": true },
+    { "type": "text", "text": "Id", "id": "id", "mandatory": true },
+    { "text": "Fields", "type": "dynamicField", "id": "item" }
   ]
 }

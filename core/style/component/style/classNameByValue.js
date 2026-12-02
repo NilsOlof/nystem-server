@@ -1,4 +1,5 @@
-import { Wrapper, ContentTypeRender } from "nystem-components";
+import { useContext } from "react";
+import { Wrapper, ContentTypeRender, ContentTypeContext } from "nystem-components";
 
 const compare = (val1, val2) => {
   if (val1 === "true") val1 = true;
@@ -13,24 +14,20 @@ const compare = (val1, val2) => {
   return val1 === parseInt(val2, 10);
 };
 
-const getClasses = ({ classNameByValue, field, view }) =>
-  classNameByValue.map(
-    ([key, value]) => compare(view.getValue(field), key) && value,
-  );
+const getClasses = ({ classNameByValue, field, value }) => {
+  const testValue = field.split(".").reduce((value, key) => value && value[key], value);
+  return classNameByValue.map(([key, value]) => compare(testValue, key) && value);
+};
 
-const StyleClassNameByValue = ({ model, path, view }) => {
+const StyleClassNameByValue = ({ model, path }) => {
+  const { value } = useContext(ContentTypeContext);
   const { renderAs, item, mapper, className, add2Model } = model;
-  const add = mapper.map((value) => getClasses({ ...value, view }));
+
+  const add = mapper.map((mapper) => getClasses({ ...mapper, value }));
 
   if (add2Model)
     return (
-      <ContentTypeRender
-        path={path}
-        items={item.map((item) => ({
-          ...item,
-          className: [item.className, add],
-        }))}
-      />
+      <ContentTypeRender path={path} items={item.map((item) => ({ ...item, className: [item.className, add] }))} />
     );
 
   return (

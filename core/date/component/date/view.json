@@ -1,10 +1,6 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
     {
       "id": "renderAs",
       "text": "Render as",
@@ -43,15 +39,6 @@
       "inline": true,
       "option": ["date", "time"]
     },
-    {
-      "type": "switchButtons",
-      "item": [
-        {
-          "text": "Relative date",
-          "type": "boolean",
-          "id": "relative"
-        }
-      ]
-    }
+    { "type": "switchButtons", "item": [{ "text": "Relative date", "type": "boolean", "id": "relative" }] }
   ]
 }

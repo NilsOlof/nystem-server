@@ -1,8 +1,4 @@
-import {
-  ReferenceInput,
-  useRouterQueryStore,
-  useSearch,
-} from "nystem-components";
+import { ReferenceInput, useRouterQueryStore, useSearch } from "nystem-components";
 
 const ReferenceExposedFieldViews = ({ model, view, path }) => {
   const [value, setValue] = useRouterQueryStore(model.saveId, "array");

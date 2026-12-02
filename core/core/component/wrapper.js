@@ -23,22 +23,13 @@ const Wrapper = ({
           .join(" ")
       : className;
 
-  if (
-    !ref &&
-    !className &&
-    !renderAs &&
-    !onClick &&
-    !style &&
-    !Object.keys(props).length
-  )
-    return children || null;
+  if (onClick && renderAs !== "button" && !props.disabled)
+    className = [className, "cursor-pointer"].filter(Boolean).join(" ");
+
+  if (!ref && !className && !renderAs && !onClick && !style && !Object.keys(props).length) return children || null;
 
   if (!renderAs || renderAs === "input") renderAs = "div";
 
-  return createElement(
-    renderAs,
-    { ...props, title, ref, className, onClick, style },
-    children,
-  );
+  return createElement(renderAs, { ...props, title, ref, className, onClick, style }, children);
 };
 export default Wrapper;

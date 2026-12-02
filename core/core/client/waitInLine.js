@@ -1,9 +1,6 @@
 const lines = {};
 const queues = {};
 
-const timeout = (timeout) =>
-  new Promise((resolve) => setTimeout(() => resolve("timeout"), timeout));
-
 const run = async (name) => {
   const line = lines[name];
   const { delay, timeOut } = line;
@@ -12,10 +9,16 @@ const run = async (name) => {
   if (!call) return;
 
   line.running++;
-  const status = await Promise.race([call(), timeout(timeOut)]);
+  let timer;
+  const status = await Promise.race([
+    call(),
+    new Promise((resolve) => {
+      timer = setTimeout(() => resolve("timeout"), timeOut);
+    }),
+  ]);
+  clearTimeout(timer);
 
-  if (status === "timeout")
-    console.error(`Stand in line timeout error for ${name}`);
+  if (status === "timeout") console.error(`Stand in line timeout error for ${name}`);
 
   setTimeout(() => {
     line.running--;

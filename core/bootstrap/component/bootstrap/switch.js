@@ -19,10 +19,7 @@ const BootstrapSwitch = ({ model, path }) => {
   }, [expanded, model.stateStore]);
 
   return (
-    <Wrapper
-      ref={panelElement}
-      className={expanded ? expandedClass : className}
-    >
+    <Wrapper ref={panelElement} className={expanded ? expandedClass : className}>
       <PanelContext.Provider value={{ toggleExpand, expanded }}>
         <ContentTypeRender path={path} items={expanded ? item : header} />
       </PanelContext.Provider>

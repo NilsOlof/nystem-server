@@ -1,23 +1,23 @@
 import app from "nystem";
-import { Link } from "nystem-components";
+import { Button, Link } from "nystem-components";
 
 const ViewLinkButton = ({ model, view }) => {
-  let className = model.className ? model.className.join(" ") : "";
-  const { title } = model;
+  const { title, className } = model;
   let { href = "" } = model;
-  if (model.renderType) className += ` btn-${model.renderType}`;
   if (href[href.length - 1] === "/" && view.value) href += view.value._id;
 
   return (
-    <Link
-      className={`${className} btn`}
+    <Button
+      className={className}
+      type={model.btnType || model.renderType}
+      size={model.size}
       to={href}
       match={model.match}
-      type="button"
       title={title || ""}
+      Component={Link}
     >
       {app.t(model.text)}
-    </Link>
+    </Button>
   );
 };
 export default ViewLinkButton;

@@ -1,24 +1,8 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "classNameOpen",
-      "text": "Class open",
-      "type": "gridselect"
-    },
-    {
-      "id": "iconOpen",
-      "text": "Icon open",
-      "type": "text"
-    },
-    {
-      "id": "iconClosed",
-      "text": "Icon closed",
-      "type": "text"
-    }
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "classNameOpen", "text": "Class open", "type": "gridselect" },
+    { "id": "iconOpen", "text": "Icon open", "type": "text" },
+    { "id": "iconClosed", "text": "Icon closed", "type": "text" }
   ]
 }

@@ -1,24 +1,8 @@
 {
   "item": [
-    {
-      "type": "text",
-      "id": "text",
-      "text": "Text"
-    },
-    {
-      "type": "gridselect",
-      "id": "className",
-      "text": "Class"
-    },
-    {
-      "type": "boolean",
-      "id": "exact",
-      "text": "Exact"
-    },
-    {
-      "type": "text",
-      "id": "saveId",
-      "text": "Save searchvalue as query id"
-    }
+    { "type": "text", "id": "text", "text": "Text" },
+    { "type": "gridselect", "id": "className", "text": "Class" },
+    { "type": "boolean", "id": "exact", "text": "Exact" },
+    { "type": "text", "id": "saveId", "text": "Save searchvalue as query id" }
   ]
 }

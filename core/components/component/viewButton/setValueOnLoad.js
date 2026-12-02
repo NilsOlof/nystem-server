@@ -1,23 +1,14 @@
 import { useEffect } from "react";
 import app from "nystem";
 
-const byType = {
-  false: false,
-  true: true,
-  undefined: undefined,
-  "": undefined,
-};
+const byType = { false: false, true: true, undefined: undefined, "": undefined };
 
 const ViewButtonSetValueOnLoad = ({ model, view, path }) => {
   useEffect(() => {
     let value = view.getValue(model.field);
     if (model.setIfUndefined && value !== undefined) return;
 
-    const toViewByType = {
-      view: view,
-      baseView: view.baseView,
-      baseViewBaseView: view.baseView?.baseView,
-    };
+    const toViewByType = { view: view, baseView: view.baseView, baseViewBaseView: view.baseView?.baseView };
 
     const toView = toViewByType[model.toView || "view"];
 
@@ -28,11 +19,7 @@ const ViewButtonSetValueOnLoad = ({ model, view, path }) => {
         if (p1 === "_userid") return app.session.user?._id;
         if (p1 === "_language") return app.settings.lang;
         if (p1.startsWith("query.")) {
-          return (
-            new URLSearchParams(window.location.search).get(
-              p1.replace("query.", ""),
-            ) || ""
-          );
+          return new URLSearchParams(window.location.search).get(p1.replace("query.", "")) || "";
         }
         if (p1 === "id") return view.id;
 
@@ -48,10 +35,7 @@ const ViewButtonSetValueOnLoad = ({ model, view, path }) => {
 
     const insert = () => {
       if (model.value) {
-        let modelValue =
-          model.value.replace(/[0-9]/, "") === ""
-            ? parseInt(model.value, 10)
-            : insertVal(model.value);
+        let modelValue = model.value.replace(/[0-9]/, "") === "" ? parseInt(model.value, 10) : insertVal(model.value);
 
         if (byType.hasOwnProperty(modelValue)) modelValue = byType[modelValue];
 
@@ -63,14 +47,10 @@ const ViewButtonSetValueOnLoad = ({ model, view, path }) => {
         value = value || [];
 
         const modelValue = model.arrValue
-          .map((val) =>
-            val.replace(/[0-9]/, "") === "" ? parseInt(val, 10) : val,
-          )
+          .map((val) => (val.replace(/[0-9]/, "") === "" ? parseInt(val, 10) : val))
           .map((val) => (byType.hasOwnProperty(val) ? byType[val] : val));
 
-        const add = modelValue
-          .filter((val) => val)
-          .filter((val) => !value.includes(val));
+        const add = modelValue.filter((val) => val).filter((val) => !value.includes(val));
 
         if (add.length)
           setTimeout(() => {

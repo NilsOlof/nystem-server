@@ -1,74 +1,22 @@
 {
   "item": [
-    {
-      "type": "gridselect",
-      "id": "className",
-      "text": "Class"
-    },
-    {
-      "type": "text",
-      "id": "text",
-      "text": "Text"
-    },
-    {
-      "type": "gridselect",
-      "id": "classNameLabel",
-      "text": "Label class"
-    },
-    {
-      "id": "classNameInput",
-      "text": "Input class",
-      "type": "gridselect"
-    },
+    { "type": "gridselect", "id": "className", "text": "Class" },
+    { "type": "text", "id": "text", "text": "Text" },
+    { "type": "gridselect", "id": "classNameLabel", "text": "Label class" },
+    { "id": "classNameInput", "text": "Input class", "type": "gridselect" },
     {
       "type": "switchButtons",
       "item": [
-        {
-          "id": "focus",
-          "text": "Focus on load",
-          "type": "boolean"
-        },
-        {
-          "id": "noWrapper",
-          "text": "No wrapper",
-          "type": "boolean"
-        },
-        {
-          "type": "boolean",
-          "id": "exact",
-          "text": "Exact"
-        },
-        {
-          "type": "boolean",
-          "id": "nolabel",
-          "text": "No label"
-        },
-        {
-          "type": "boolean",
-          "id": "noClearButton",
-          "text": "No clear label"
-        },
-        {
-          "type": "boolean",
-          "id": "floatlabel",
-          "text": "Float label"
-        },
-        {
-          "type": "boolean",
-          "id": "includeId",
-          "text": "Include id"
-        }
+        { "id": "focus", "text": "Focus on load", "type": "boolean" },
+        { "id": "noWrapper", "text": "No wrapper", "type": "boolean" },
+        { "type": "boolean", "id": "exact", "text": "Exact" },
+        { "type": "boolean", "id": "nolabel", "text": "No label" },
+        { "type": "boolean", "id": "noClearButton", "text": "No clear label" },
+        { "type": "boolean", "id": "floatlabel", "text": "Float label" },
+        { "type": "boolean", "id": "includeId", "text": "Include id" }
       ]
     },
-    {
-      "type": "int",
-      "id": "delay",
-      "text": "Search delay"
-    },
-    {
-      "type": "text",
-      "id": "saveId",
-      "text": "Save searchvalue as query id"
-    }
+    { "type": "int", "id": "delay", "text": "Search delay" },
+    { "type": "text", "id": "saveId", "text": "Save searchvalue as query id" }
   ]
 }

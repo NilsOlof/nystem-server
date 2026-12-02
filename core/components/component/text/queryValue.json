@@ -1,9 +1,1 @@
-{
-  "item": [
-    {
-      "type": "text",
-      "id": "saveId",
-      "text": "Save id"
-    }
-  ]
-}
+{ "item": [{ "type": "text", "id": "saveId", "text": "Save id" }] }

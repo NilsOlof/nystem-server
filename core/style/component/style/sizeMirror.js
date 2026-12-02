@@ -3,8 +3,7 @@ import { Wrapper, ContentTypeRender } from "nystem-components";
 import app from "nystem";
 
 const StyleSizeMirror = ({ model, path, ...rest }) => {
-  const { mirrorId, host, className, renderAs, item, setWidth, setHeight } =
-    model || rest;
+  const { mirrorId, host, className, renderAs, item, setWidth, setHeight } = model || rest;
   const ref = useRef();
   const [style, setStyle] = useState({});
 
@@ -50,10 +49,7 @@ const StyleSizeMirror = ({ model, path, ...rest }) => {
 
   return (
     <Wrapper ref={ref} style={style} className={className} renderAs={renderAs}>
-      {rest.children ||
-        (item && item.length ? (
-          <ContentTypeRender path={path} items={item} />
-        ) : null)}
+      {rest.children || (item && item.length ? <ContentTypeRender path={path} items={item} /> : null)}
     </Wrapper>
   );
 };

@@ -3,9 +3,7 @@ import forms from "@tailwindcss/forms";
 
 export default {
   content: ["../core/**/*.{js,json}", "../module/**/*.{js,json}"],
-  theme: {
-    extend: {},
-  },
+  theme: { extend: {} },
   plugins: [
     // eslint-disable-next-line prefer-arrow-callback
     plugin(function ({ addVariant }) {

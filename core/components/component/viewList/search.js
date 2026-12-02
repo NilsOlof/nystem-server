@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { TextInput, useSearch, useRouterQueryStore } from "nystem-components";
 
-const searchFields = ["$all", "_id"];
-
 const ViewListSearch = ({ model, view }) => {
   const [className, setClassName] = useState("");
   const [value, setValue] = useRouterQueryStore(model.saveId);
 
-  useSearch({ view, id: model.includeId ? searchFields : "$all", value, exact: model.exact || undefined });
+  const idVal = model.includeId ? ["$all", "_id"] : "$all";
+  useSearch({ view, id: idVal, value, exact: model.exact || undefined });
 
   useEffect(() => {
     if (!value) {

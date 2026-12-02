@@ -15,15 +15,10 @@ const MultilinetextList = ({ value, model = {}, wrapper }) => {
     );
   };
 
-  const className =
-    model.className && !wrapper ? model.className.join(" ") : "";
+  const className = model.className && !wrapper ? model.className.join(" ") : "";
 
   if (value.length > 2) {
-    return (
-      <div className={className.replace("btn", "")}>
-        {value.map(createItem)}
-      </div>
-    );
+    return <div className={className.replace("btn", "")}>{value.map(createItem)}</div>;
   }
 
   return <div className={className}>{value.map(createItem)}</div>;

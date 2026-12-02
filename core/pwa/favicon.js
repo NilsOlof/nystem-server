@@ -1,7 +1,8 @@
+import sharp from "sharp";
+import { PNG } from "pngjs";
+
 const hexToRgb = (hex) => {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})?$/i.exec(
-    hex,
-  );
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})?$/i.exec(hex);
   return result
     ? {
         r: parseInt(result[1], 16),
@@ -13,10 +14,6 @@ const hexToRgb = (hex) => {
 };
 
 export default async (app) => {
-  if (!app.settings.client.domain) return;
-  const sharp = (await import(app.nodePath("sharp"))).default;
-  const { PNG } = await import(app.nodePath("pngjs"));
-
   let icoBuffer = "";
   const sizes = [16, 24, 32, 48, 64, 128, 192];
   const buffers = {};
@@ -33,13 +30,12 @@ export default async (app) => {
     let density = (width / original.width) * 72;
     density = density < 1 ? 1 : density;
 
-    const image = await sharp(original.buffer, { density }).resize(
-      width,
-      height || width,
-      { fit: "contain", background: bgColor },
-    );
-    buffers[id] = await image.toBuffer();
-    buffersWebp[id] = await image.webp().toBuffer();
+    const image = await sharp(original.buffer, { density }).resize(width, height || width, {
+      fit: "contain",
+      background: bgColor,
+    });
+    buffers[id] = await image.clone().png().toBuffer();
+    buffersWebp[id] = await image.clone().webp().toBuffer();
 
     return { buffer: buffers[id] };
   });
@@ -53,8 +49,7 @@ export default async (app) => {
     original = { file, buffer, width, height };
 
     const bufs = [];
-    for await (const width of sizes)
-      bufs.push(await app.event("generateIconSize", { width }));
+    for await (const width of sizes) bufs.push(await app.event("generateIconSize", { width }));
 
     icoBuffer = generateICO(bufs.map(({ buffer }) => buffer));
     original.icoBuffer = icoBuffer;
@@ -70,12 +65,7 @@ export default async (app) => {
   app.file.on("get", ({ id, url, type }) => {
     if (url !== "/favicon.ico") return;
 
-    app.file.event("response", {
-      id,
-      data: icoBuffer,
-      closed: true,
-      headers: { "content-type": type },
-    });
+    app.file.event("response", { id, data: icoBuffer, closed: true, headers: { "content-type": type } });
     return {};
   });
 
@@ -84,27 +74,19 @@ export default async (app) => {
   app.file.on("get", async ({ id, url, type, headers }) => {
     if (!url?.startsWith("/icon/")) return;
     const [, , width, height, ext] = url.split(/[/x.]/);
+    if (!/^[1-9]\d*$/.test(width) || (ext && !/^[1-9]\d*$/.test(height))) return;
 
     let data;
     const name = width + (ext ? `x${height}` : "");
 
-    if (!buffers[name])
-      await app.event("generateIconSize", {
-        width: toInt(width),
-        height: ext && toInt(height),
-      });
+    if (!buffers[name]) await app.event("generateIconSize", { width: toInt(width), height: ext && toInt(height) });
 
     if (headers.accept?.includes("image/webp")) {
       type = "image/webp";
       data = buffersWebp[name];
     } else data = buffers[name];
 
-    app.file.event("response", {
-      id,
-      data,
-      closed: true,
-      headers: { "content-type": type },
-    });
+    app.file.event("response", { id, data, closed: true, headers: { "content-type": type } });
     return {};
   });
 
@@ -211,10 +193,6 @@ export default async (app) => {
   const generateICO = (pngBuffers) => {
     const pngs = pngBuffers.map((data) => PNG.sync.read(data));
 
-    return Buffer.concat([
-      createFileHeader(pngs.length),
-      writeDirectories(pngs),
-      writePNGs(pngs),
-    ]);
+    return Buffer.concat([createFileHeader(pngs.length), writeDirectories(pngs), writePNGs(pngs)]);
   };
 };

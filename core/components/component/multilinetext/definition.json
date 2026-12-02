@@ -1,22 +1,8 @@
 {
   "text": "Multilinetext",
   "item": [
-    {
-      "type": "text",
-      "text": "Label",
-      "id": "text",
-      "mandatory": true
-    },
-    {
-      "type": "text",
-      "text": "Id",
-      "id": "id",
-      "mandatory": true
-    },
-    {
-      "type": "boolean",
-      "text": "Mandatory",
-      "id": "mandatory"
-    }
+    { "type": "text", "text": "Label", "id": "text", "mandatory": true },
+    { "type": "text", "text": "Id", "id": "id", "mandatory": true },
+    { "type": "boolean", "text": "Mandatory", "id": "mandatory" }
   ]
 }

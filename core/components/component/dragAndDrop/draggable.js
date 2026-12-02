@@ -8,11 +8,7 @@ const DragAndDropDraggable = ({ model, className, path }) => {
   const limit = {};
 
   return (
-    <Wrapper
-      ref={ref}
-      className={[className, model.className]}
-      style={{ left: `${left}px`, top: `${top}px` }}
-    >
+    <Wrapper ref={ref} className={[className, model.className]} style={{ left: `${left}px`, top: `${top}px` }}>
       <DragAndDropView
         model={{ ...model, limit }}
         onEnd={(pos) => {

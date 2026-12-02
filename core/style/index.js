@@ -1,6 +1,5 @@
 export default (app) => {
-  const load = async (fileName) =>
-    JSON.parse(await app.fs.readFile(fileName, "utf8"));
+  const load = async (fileName) => JSON.parse(await app.fs.readFile(fileName, "utf8"));
 
   const cachePath = `${app.__dirname}/files/icons.json`;
   let cached = {};

@@ -22,13 +22,7 @@ const getId = ({ path = "", id = "" }) => {
 
 const capFirst = (str) => str.substr(0, 1).toUpperCase() + str.substr(1);
 
-const replaceInModel = ({
-  model,
-  viewFormat,
-  fn,
-  path = "",
-  dynamicFields = [],
-}) => {
+const replaceInModel = ({ model, viewFormat, fn, path = "", dynamicFields = [] }) => {
   if (!model) return {};
 
   model = deepCopy(model);
@@ -37,16 +31,12 @@ const replaceInModel = ({
   const format = model.format || viewFormat;
 
   let componentName = `${type}${capFirst(format)}`;
-  if (viewCreatorFields[componentName] === undefined)
-    componentName = `${type}View`;
+  if (viewCreatorFields[componentName] === undefined) componentName = `${type}View`;
 
   model = fn({ model, format, path, id, fullId });
   if (!model) return null;
 
-  dynamicFields = [
-    ...dynamicFields,
-    ...(viewCreatorFields[componentName] || []),
-  ];
+  dynamicFields = [...dynamicFields, ...(viewCreatorFields[componentName] || [])];
 
   dynamicFields.forEach((key) => {
     if (!model[key]) return;
@@ -59,7 +49,7 @@ const replaceInModel = ({
           model: item,
           viewFormat,
           fn,
-          path: fullId || path,
+          path: viewCreatorFields[`${type}Definition`] ? fullId || path : path,
         }),
       )
       .filter((model) => !!model);
@@ -79,14 +69,7 @@ const flattenFields = ({ item, viewCreatorFields, path = "" }) =>
     if (!flatten) return { [fullPath]: field, ...prev };
 
     const subFields = flatten.reduce(
-      (prev, key) =>
-        field[key]
-          ? flattenFields({
-              item: field[key],
-              viewCreatorFields,
-              path: fullPath,
-            })
-          : prev,
+      (prev, key) => (field[key] ? flattenFields({ item: field[key], viewCreatorFields, path: fullPath }) : prev),
       {},
     );
 
@@ -103,8 +86,7 @@ const populateViews = ({ app }) => {
     const fields = flattenFields({ item, viewCreatorFields });
 
     Object.entries(fields).forEach(([key, value]) => {
-      if (key.indexOf("."))
-        fields[key.substring(0, key.indexOf(".") + 1) + key] = value;
+      if (key.indexOf(".")) fields[key.substring(0, key.indexOf(".") + 1) + key] = value;
     });
 
     const populatedViews = views.map((view) =>

@@ -15,11 +15,7 @@ const TextSortBy = ({ model, view }) => {
     if (event) event.preventDefault();
 
     const rev = sortbyId === id ? !reverse : false;
-    const setSearch = (search) => ({
-      ...search,
-      reverse: rev,
-      sortby: id,
-    });
+    const setSearch = (search) => ({ ...search, reverse: rev, sortby: id });
 
     setEv(setSearch);
     view.on("setSearch", 200, setSearch);
@@ -36,19 +32,9 @@ const TextSortBy = ({ model, view }) => {
   }, [ev, view]);
 
   return (
-    <Wrapper
-      className={[className, "flex items-center"]}
-      renderAs="a"
-      href={id}
-      onClick={handleSort}
-    >
+    <Wrapper className={[className, "flex items-center"]} renderAs="a" href={id} onClick={handleSort}>
       <Wrapper renderAs="span">{`${app.t(text)} `}</Wrapper>
-      {sortbyId === id ? (
-        <Icon
-          icon={`arrow-${reverse1 ? "up" : "down"}`}
-          className="ml-1 h-4 w-4 font-bold"
-        />
-      ) : null}
+      {sortbyId === id ? <Icon icon={`arrow-${reverse1 ? "up" : "down"}`} className="ml-1 h-4 w-4 font-bold" /> : null}
     </Wrapper>
   );
 };

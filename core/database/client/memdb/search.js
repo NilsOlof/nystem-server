@@ -42,18 +42,11 @@ const sortFuncCount = (key, reverse) => {
   };
 };
 
-const sortByType = {
-  int: sortFuncInt,
-  date: sortFuncInt,
-  reference: sortFuncCount,
-  default: sortFuncText,
-};
+const sortByType = { int: sortFuncInt, date: sortFuncInt, reference: sortFuncCount, default: sortFuncText };
 
 const sortByFunc = (array, sortBys) => {
   const sortFuncs = sortBys.map(({ type, key, reverse }) =>
-    sortByType[type]
-      ? sortByType[type](key, reverse)
-      : sortByType.default(key, reverse),
+    sortByType[type] ? sortByType[type](key, reverse) : sortByType.default(key, reverse),
   );
 
   return array.sort((a, b) => {
@@ -96,187 +89,174 @@ function getFilterArray(filter) {
   return [filter];
 }
 
+export const createSearch = (contentType) => {
+  const fieldByType = field2IdType(contentType);
+  const addFields2All = (add2id, searchFor, oneSearchField, oneSearchValue) =>
+    contentType.item.forEach((oneField) => {
+      if (oneField.id && oneField.type !== "date") {
+        oneSearchField.push(add2id + oneField.id);
+        oneSearchValue.push(searchFor);
+      } else if (oneField.add2id)
+        addFields2All(`${add2id + oneField.add2id}_`, searchFor, oneSearchField, oneSearchValue);
+    });
+
+  function getFilter(query) {
+    const searchField = [];
+    const searchValue = [];
+    const searchInvert = [];
+
+    getFilterArray(query.filter).forEach((filter) => {
+      const oneSearchField = [];
+      const oneSearchValue = [];
+      const oneSearchInvert = [];
+
+      if (filter.$all && filter.$all !== "")
+        addFields2All("", createRegExp(filter.$all), oneSearchField, oneSearchValue);
+
+      const exact = filter.__exact || query.exact;
+      Object.entries(filter).forEach(([field, value], index) => {
+        if (!["$all", "__id", "__exact"].includes(field)) {
+          oneSearchField.push(field);
+
+          if (value && value[0] === "!") {
+            oneSearchInvert[index] = true;
+            value = value.substring(1);
+          }
+
+          if (exact) oneSearchValue.push(createRegExp(value, undefined, true));
+          else if (value instanceof Array) {
+            oneSearchValue.push(createRegExp(value.join("|")));
+          } else if (!value) oneSearchValue.push("false");
+          else if (value === true) oneSearchValue.push("true");
+          else if ("<>".indexOf(value[0]) !== -1) oneSearchValue.push(value);
+          else oneSearchValue.push(createRegExp(value, field));
+        }
+      });
+
+      if (oneSearchField.length > 0) {
+        searchField.push(oneSearchField);
+        searchValue.push(oneSearchValue);
+        searchInvert.push(oneSearchInvert);
+      }
+    });
+    if (searchField.length === 0) return {};
+    return { searchField, searchValue, searchInvert };
+  }
+
+  function createRegExp(expression, id, exact) {
+    if (fieldByType[id] === "boolean") return expression;
+    const text = expression.toString();
+    const anchor = (pattern) => (exact ? `^${pattern}$` : pattern);
+    try {
+      return new RegExp(anchor(text.replace(/\*/g, "\\*")), "i");
+    } catch {
+      return new RegExp(anchor(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "i");
+    }
+  }
+
+  async function search(dbArray, query) {
+    query.signal?.throwIfAborted();
+    if (query.data !== undefined) return;
+
+    query.total = dbArray.length;
+    setSearchDefaults(query);
+    let result = [];
+
+    async function filterResult(query) {
+      const { searchField, searchValue, searchInvert } = getFilter(query);
+      if (!searchField) return false;
+
+      for (let pos = 0; pos < dbArray.length; pos++) {
+        if (query.signal && pos && pos % 2048 === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          query.signal.throwIfAborted();
+        }
+        const thisItem = dbArray[pos];
+        let add = false;
+        for (let i = 0; i < searchField.length; i++) {
+          add = false;
+          for (let field = 0; field < searchField[i].length; field++) {
+            let val = thisItem[searchField[i][field]];
+
+            const matchVal = searchValue[i][field];
+            if (val && val.toString() === "[object Object]") val = JSON.stringify(val);
+
+            const addOne =
+              (matchVal === "false" && !val) ||
+              (matchVal === "true" && val) ||
+              (matchVal[0] === "<" && parseFloat(val) < parseFloat(matchVal.substring(1))) ||
+              (matchVal[0] === ">" && parseFloat(val) > parseFloat(matchVal.substring(1))) ||
+              (val &&
+                matchVal.test &&
+                (matchVal.test(val) || (Array.isArray(val) && val.some((item) => matchVal.test(item)))));
+
+            if ((addOne && !searchInvert[i][field]) || (!addOne && searchInvert[i][field])) {
+              add = true;
+              break;
+            }
+          }
+          if (!add) break;
+        }
+        if (add) result.push(thisItem);
+      }
+      return true;
+    }
+
+    let sortBy = query.sortby instanceof Array ? query.sortby : [query.sortby || "_chdate"];
+
+    let reverse = query.reverse instanceof Array ? query.reverse : [query.reverse || false];
+
+    if (sortBy[0] === "_chdate" && sortBy.length === 1) sortBy = false;
+    if (reverse[0] === false && reverse.length === 1) reverse = false;
+
+    if (!query.filter || !(await filterResult(query))) {
+      if (sortBy || (reverse && result.length <= query.count)) {
+        result = new Array(dbArray.length);
+        let i = dbArray.length;
+        while (i--) result[i] = dbArray[i];
+      } else result = dbArray;
+    }
+
+    query.signal?.throwIfAborted();
+    query.searchTotal = result.length;
+
+    if (query.random) {
+      if (result === dbArray) result = [...result];
+      for (let index = result.length - 1; index > 0; index--) {
+        const random = Math.floor(Math.random() * (index + 1));
+        [result[index], result[random]] = [result[random], result[index]];
+      }
+    } else if (sortBy)
+      sortByFunc(
+        result,
+        sortBy.map((key, index) => ({ type: fieldByType[key], key, reverse: reverse[index] })),
+      );
+    else if (reverse[0]) {
+      if (result === dbArray) result = [...result];
+      result.reverse();
+    }
+
+    if (result.length <= query.position) result = [];
+    else if (result.length > query.position + query.count)
+      result = result.slice(query.position, query.position + query.count);
+    else if (query.position) result = result.slice(query.position);
+
+    query.data = result.length ? result : false;
+  }
+  return { fieldByType, getFilter, search };
+};
+
 export default (app) => {
-  app.database.on("init", ({ collection, db }) => {
-    const { contentType } = collection;
-    const fieldByType = field2IdType(contentType);
+  app.database.createSearch = createSearch;
+  app.database.on("init", ({ collection, db, memdb }) => {
+    if (!memdb) return;
+    const { search } = createSearch(collection.contentType);
 
     collection.on("init", 10, () => {
       const { dbArray } = db;
       sortByFunc(dbArray, [{ type: "int", key: "_chdate" }]);
     });
 
-    const addFields2All = (add2id, searchFor, oneSearchField, oneSearchValue) =>
-      contentType.item.forEach((oneField) => {
-        if (oneField.id && oneField.type !== "date") {
-          oneSearchField.push(add2id + oneField.id);
-          oneSearchValue.push(searchFor);
-        } else if (oneField.add2id)
-          addFields2All(
-            `${add2id + oneField.add2id}_`,
-            searchFor,
-            oneSearchField,
-            oneSearchValue,
-          );
-      });
-
-    function getFilter(query) {
-      const searchField = [];
-      const searchValue = [];
-      const searchInvert = [];
-
-      getFilterArray(query.filter).forEach((filter) => {
-        const oneSearchField = [];
-        const oneSearchValue = [];
-        const oneSearchInvert = [];
-
-        if (filter.$all && filter.$all !== "")
-          addFields2All(
-            "",
-            createRegExp(filter.$all),
-            oneSearchField,
-            oneSearchValue,
-          );
-
-        const exact = filter.__exact || query.exact;
-        Object.entries(filter).forEach(([field, value], index) => {
-          if (!["$all", "__id", "__exact"].includes(field)) {
-            oneSearchField.push(field);
-
-            if (value && value[0] === "!") {
-              oneSearchInvert[index] = true;
-              value = value.substring(1);
-            }
-
-            if (exact) oneSearchValue.push(createRegExp(value, undefined, true));
-            else if (value instanceof Array) {
-              oneSearchValue.push(createRegExp(value.join("|")));
-            } else if (!value) oneSearchValue.push("false");
-            else if (value === true) oneSearchValue.push("true");
-            else if ("<>".indexOf(value[0]) !== -1) oneSearchValue.push(value);
-            else oneSearchValue.push(createRegExp(value, field));
-          }
-        });
-
-        if (oneSearchField.length > 0) {
-          searchField.push(oneSearchField);
-          searchValue.push(oneSearchValue);
-          searchInvert.push(oneSearchInvert);
-        }
-      });
-      if (searchField.length === 0) return {};
-      return { searchField, searchValue, searchInvert };
-    }
-
-    function createRegExp(expression, id, exact) {
-      if (fieldByType[id] === "boolean") return expression;
-      const text = expression.toString();
-      const anchor = (pattern) => (exact ? `^${pattern}$` : pattern);
-      try {
-        return new RegExp(anchor(text.replace(/\*/g, "\\*")), "i");
-      } catch {
-        return new RegExp(anchor(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "i");
-      }
-    }
-
-    function search(query) {
-      if (query.data !== undefined) return;
-
-      const { dbArray } = db;
-      query.total = dbArray.length;
-      setSearchDefaults(query);
-      let result = [];
-
-      function filterResult(query) {
-        const { searchField, searchValue, searchInvert } = getFilter(query);
-        if (!searchField) return false;
-
-        for (let pos = 0; pos < dbArray.length; pos++) {
-          const thisItem = dbArray[pos];
-          let add = false;
-          for (let i = 0; i < searchField.length; i++) {
-            add = false;
-            for (let field = 0; field < searchField[i].length; field++) {
-              let val = thisItem[searchField[i][field]];
-
-              const matchVal = searchValue[i][field];
-              if (val && val.toString() === "[object Object]")
-                val = JSON.stringify(val);
-
-              const addOne =
-                (matchVal === "false" && !val) ||
-                (matchVal === "true" && val) ||
-                (matchVal[0] === "<" &&
-                  parseFloat(val) < parseFloat(matchVal.substring(1))) ||
-                (matchVal[0] === ">" &&
-                  parseFloat(val) > parseFloat(matchVal.substring(1))) ||
-                (val && matchVal.test && matchVal.test(val));
-
-              if (
-                (addOne && !searchInvert[i][field]) ||
-                (!addOne && searchInvert[i][field])
-              ) {
-                add = true;
-                break;
-              }
-            }
-            if (!add) break;
-          }
-          if (add) result.push(thisItem);
-        }
-        return true;
-      }
-
-      let sortBy =
-        query.sortby instanceof Array
-          ? query.sortby
-          : [query.sortby || "_chdate"];
-
-      let reverse =
-        query.reverse instanceof Array
-          ? query.reverse
-          : [query.reverse || false];
-
-      if (sortBy[0] === "_chdate" && sortBy.length === 1) sortBy = false;
-      if (reverse[0] === false && reverse.length === 1) reverse = false;
-
-      if (!query.filter || !filterResult(query)) {
-        if (sortBy || (reverse && result.length <= query.count)) {
-          result = new Array(dbArray.length);
-          let i = dbArray.length;
-          while (i--) result[i] = dbArray[i];
-        } else result = dbArray;
-      }
-
-      query.searchTotal = result.length;
-
-      if (query.random) {
-        if (result === dbArray) result = [...result];
-        for (let index = result.length - 1; index > 0; index--) {
-          const random = Math.floor(Math.random() * (index + 1));
-          [result[index], result[random]] = [result[random], result[index]];
-        }
-      } else if (sortBy)
-        sortByFunc(
-          result,
-          sortBy.map((key, index) => ({
-            type: fieldByType[key],
-            key,
-            reverse: reverse[index],
-          })),
-        );
-      else if (reverse[0]) {
-        if (result === dbArray) result = [...result];
-        result.reverse();
-      }
-
-      if (result.length <= query.position) result = [];
-      else if (result.length > query.position + query.count)
-        result = result.slice(query.position, query.position + query.count);
-      else if (query.position) result = result.slice(query.position);
-
-      query.data = result.length ? result : false;
-    }
-    collection.on("search", 1000, search);
+    collection.on("search", 1000, (query) => search(db.dbArray, query));
   });
 };

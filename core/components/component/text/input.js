@@ -38,24 +38,10 @@ const TextInput = ({ model, view, focus, setValue, value, ref }) => {
   const [id] = useState(app.uuid);
   const [error, setValidated] = useValidator({ view, validate, value, model });
 
-  const {
-    disabled,
-    length,
-    text,
-    clearButton,
-    classNameInput = ["grow"],
-    removeChars = "",
-  } = model;
+  const { disabled, length, text, clearButton, classNameInput = ["grow"], removeChars = "" } = model;
 
   return (
-    <InputWrapper
-      id={id}
-      model={{
-        ...model,
-        classNameInput: "relative flex w-full",
-      }}
-      error={error}
-    >
+    <InputWrapper id={id} model={{ ...model, classNameInput: "relative flex w-full" }} error={error}>
       <Input
         id={id}
         ref={ref}
@@ -64,11 +50,7 @@ const TextInput = ({ model, view, focus, setValue, value, ref }) => {
         value={value || ""}
         maxLength={length}
         onChange={(value) => {
-          setValue(
-            removeChars
-              ? value.replace(new RegExp(`[${removeChars}]`, "g"), "")
-              : value,
-          );
+          setValue(removeChars ? value.replace(new RegExp(`[${removeChars}]`, "g"), "") : value);
         }}
         disabled={disabled}
         type={clearButton ? "search" : "text"}

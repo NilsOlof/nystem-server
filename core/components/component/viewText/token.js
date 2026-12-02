@@ -16,19 +16,13 @@ const ViewTextToken = ({ model = {}, view, path }) => {
     [view, path],
   );
 
-  const [state, setState] = useState(() => ({
-    value: app.clone(view.value),
-    text: insertVal(model.text),
-  }));
+  const [state, setState] = useState(() => ({ value: app.clone(view.value), text: insertVal(model.text) }));
 
   useEffect(() => {
     const handler = () => {
       if (JSON.stringify(view.value) !== JSON.stringify(state.value)) {
         setTimeout(() => {
-          setState({
-            value: app.clone(view.value),
-            text: insertVal(model.text),
-          });
+          setState({ value: app.clone(view.value), text: insertVal(model.text) });
         }, 0);
       }
     };
@@ -40,10 +34,8 @@ const ViewTextToken = ({ model = {}, view, path }) => {
   }, [view, state.value, model.text, insertVal]);
 
   const className = model.className ? model.className.join(" ") : "";
-  const renderAs = model.renderAs ? model.renderAs : model.format;
-
   return (
-    <Wrapper renderAs={renderAs} className={className}>
+    <Wrapper renderAs={model.renderAs} className={className}>
       {app.t(state.text)}
     </Wrapper>
   );

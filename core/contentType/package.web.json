@@ -1,5 +1,1 @@
-{
-  "dependencies": {
-    "recursive-diff": "*"
-  }
-}
+{ "dependencies": { "recursive-diff": "*" } }

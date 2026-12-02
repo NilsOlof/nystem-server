@@ -26,12 +26,7 @@ export default async (app) => {
       const server = http.createServer((req, res) => {
         const method = req.method.toLowerCase();
 
-        app.file.event(method, {
-          req,
-          res,
-          id: app.uuid(),
-          method,
-        });
+        app.file.event(method, { req, res, id: app.uuid(), method });
       });
 
       server.on("upgrade", (req, socket, head) => {
@@ -40,12 +35,7 @@ export default async (app) => {
 
       let recoveringPort = false;
       const listen = () =>
-        server.listen(
-          app.settings.port,
-          app.settings.host === "*"
-            ? undefined
-            : app.settings.host || "127.0.0.1",
-        );
+        server.listen(app.settings.port, app.settings.host === "*" ? undefined : app.settings.host || "127.0.0.1");
 
       if (app.settings.debug)
         server.on("error", async (error) => {
@@ -53,10 +43,7 @@ export default async (app) => {
           recoveringPort = true;
 
           try {
-            const { stdout } = await execFileAsync("lsof", [
-              "-ti",
-              `tcp:${app.settings.port}`,
-            ]);
+            const { stdout } = await execFileAsync("lsof", ["-ti", `tcp:${app.settings.port}`]);
             const processIds = stdout
               .trim()
               .split("\n")
@@ -77,37 +64,23 @@ export default async (app) => {
               .split("\n")
               .find((line) => line.startsWith("n"))
               ?.substring(1);
-            const { stdout: processCommand } = await execFileAsync("ps", [
-              "-p",
-              `${processId}`,
-              "-o",
-              "command=",
-            ]);
+            const { stdout: processCommand } = await execFileAsync("ps", ["-p", `${processId}`, "-o", "command="]);
             const processFile = processCommand
               .trim()
               .split(/\s+/)
-              .find(
-                (argument, index) =>
-                  index &&
-                  !argument.startsWith("-") &&
-                  /\.(cjs|js|mjs)$/.test(argument),
-              );
+              .find((argument, index) => index && !argument.startsWith("-") && /\.(cjs|js|mjs)$/.test(argument));
             const processFilePath =
-              processFile && processPath && !isAbsolute(processFile)
-                ? resolve(processPath, processFile)
-                : processFile;
+              processFile && processPath && !isAbsolute(processFile) ? resolve(processPath, processFile) : processFile;
             console.log(
               `Stopping process ${processId} at ${processFilePath || "unknown file"} using port ${app.settings.port}`,
             );
-            process.kill(processId, "SIGTERM");
+            process.kill(processId, "SIGUSR2");
             await app.delay(500);
             recoveringPort = false;
-            server.once("listening", () => console.log("Started"));
+            server.once("listening", () => console.log(`Started ${new Date().toLocaleString("sv-SE")}`));
             listen();
           } catch (recoveryError) {
-            console.log(
-              `Unable to replace process using port ${app.settings.port}: ${recoveryError.message}`,
-            );
+            console.log(`Unable to replace process using port ${app.settings.port}: ${recoveryError.message}`);
             app.event("exit");
           }
         });
@@ -122,9 +95,7 @@ export default async (app) => {
       if (!url?.startsWith("/image/")) return;
 
       const parts = url.split("/");
-      const fullPath = `${app.__dirname}/files/image/original/${
-        parts[parts.length - 1]
-      }`;
+      const fullPath = `${app.__dirname}/files/image/original/${parts[parts.length - 1]}`;
 
       app.file.event("pipeFile", { id, type, fullPath });
       return {};
@@ -153,10 +124,7 @@ export default async (app) => {
 
     app.file.event("response", {
       id,
-      headers: {
-        "content-type": type,
-        "Cache-Control": `max-age=${secure ? 0 : 31536000}`,
-      },
+      headers: { "content-type": type, "Cache-Control": `max-age=${secure ? 0 : 31536000}` },
     });
 
     const fileStream = fs.createReadStream(fullPath);

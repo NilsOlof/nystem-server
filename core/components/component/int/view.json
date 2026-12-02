@@ -1,16 +1,8 @@
 {
   "text": "Text",
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "fallback",
-      "text": "Fallback",
-      "type": "text"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "fallback", "text": "Fallback", "type": "text" },
     {
       "id": "renderAs",
       "text": "Render as",

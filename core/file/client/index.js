@@ -1,4 +1,7 @@
+import loading from "./loading";
+
 export default (app) => {
+  loading(app);
   app.storage = app.addeventhandler(
     {},
     [
@@ -11,6 +14,7 @@ export default (app) => {
       "removeItemMem",
       "setItemDebounce",
       "getCollection",
+      "getRecord",
       "setCollection",
       "clearCollection",
     ],
@@ -70,7 +74,7 @@ export default (app) => {
   app.storage.on("removeItem", ({ id }) => {
     window.localStorage.removeItem(id);
   });
-
+  // Collections are stored per record in IndexedDB, keyed by [collection id, record _id].
   let idbClosed = false;
   const idb = new Promise((resolve, reject) => {
     const request = window.indexedDB.open("nystem", 1);
@@ -79,6 +83,8 @@ export default (app) => {
       request.result.createObjectStore("order");
     };
     request.onsuccess = () => {
+      // Let other tabs delete or upgrade the database, as the reset page does. This tab's
+      // in-memory cache no longer matches storage, so it stops writing until it reloads.
       request.result.onversionchange = () => {
         request.result.close();
         idbClosed = true;
@@ -104,19 +110,32 @@ export default (app) => {
       tx.objectStore("record").getAll(IDBKeyRange.bound([data.id], [data.id, []])),
       tx.objectStore("order").get(data.id),
     ]);
+    if (data.unordered) return { ...data, value: records.result };
     const byId = Object.fromEntries(records.result.map((item) => [item._id, item]));
 
+    // Tabs write the shared order from their own view of the records, so it can name a record another tab removed.
     return { ...data, value: (order.result || []).map((_id) => byId[_id]).filter(Boolean) };
   });
 
+  app.storage.on("getRecord", async (data) => {
+    const request = await transaction("readonly", (tx) => tx.objectStore("record").get([data.id, data._id]));
+    return { ...data, value: request.result };
+  });
+
   app.storage.on("setCollection", (data) => {
-    const { id, put, remove, order } = data;
+    const { id, put, remove, order, expected } = data;
     if (idbClosed || (app.settings.noLoggedOutStorage && !app.session.user)) return { ...data, skipped: true };
 
     return transaction("readwrite", (tx) => {
       const record = tx.objectStore("record");
       put.forEach((item) => record.put(item, [id, item._id]));
-      remove.forEach((_id) => record.delete([id, _id]));
+      remove.forEach((_id) => {
+        if (!expected) return record.delete([id, _id]);
+        const request = record.get([id, _id]);
+        request.onsuccess = () => {
+          if (JSON.stringify(request.result) === expected[_id]) record.delete([id, _id]);
+        };
+      });
       if (order !== undefined) tx.objectStore("order").put(order, id);
     });
   });

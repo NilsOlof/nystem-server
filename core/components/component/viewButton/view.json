@@ -1,20 +1,8 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "id": "text",
-      "text": "Text",
-      "type": "text"
-    },
-    {
-      "id": "event",
-      "text": "Event",
-      "type": "text"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "id": "text", "text": "Text", "type": "text" },
+    { "id": "event", "text": "Event", "type": "text" },
     {
       "type": "select",
       "option": [

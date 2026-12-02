@@ -1,9 +1,1 @@
-{
-  "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    }
-  ]
-}
+{ "item": [{ "id": "className", "text": "Class", "type": "gridselect" }] }

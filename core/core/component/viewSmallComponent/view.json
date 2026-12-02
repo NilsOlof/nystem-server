@@ -1,16 +1,8 @@
 {
   "text": "Small component",
   "item": [
-    {
-      "id": "text",
-      "text": "Text",
-      "type": "text"
-    },
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
+    { "id": "text", "text": "Text", "type": "text" },
+    { "id": "className", "text": "Class", "type": "gridselect" },
     {
       "addid": "format",
       "text": "Format",

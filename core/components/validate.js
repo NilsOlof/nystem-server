@@ -5,10 +5,7 @@ export default function (app) {
       view: function (name) {
         const view = false;
         for (const item in contentType.views)
-          if (
-            contentType.views[item].name === name ||
-            contentType.views[item].id === name
-          ) {
+          if (contentType.views[item].name === name || contentType.views[item].id === name) {
             view = contentType.views[item];
             break;
           }

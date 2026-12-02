@@ -1,9 +1,1 @@
-{
-  "item": [
-    {
-      "text": "ViewFields",
-      "id": "item",
-      "type": "viewCreator"
-    }
-  ]
-}
+{ "item": [{ "text": "ViewFields", "id": "item", "type": "viewCreator" }] }

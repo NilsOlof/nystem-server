@@ -24,6 +24,7 @@ const Role = ({ role, className, children }) => {
     // Subscribe to events
     app.on("login", handleSessionChange);
     app.on("logout", handleSessionChange);
+    handleSessionChange();
 
     return () => {
       app.off("login", handleSessionChange);

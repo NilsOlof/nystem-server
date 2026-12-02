@@ -1,12 +1,6 @@
 {
   "item": [
-    {
-      "type": "contentTypeSelect",
-      "text": "Content type",
-      "id": "contentType",
-      "limit": 1,
-      "inline": true
-    },
+    { "type": "contentTypeSelect", "text": "Content type", "id": "contentType", "limit": 1, "inline": true },
     {
       "id": "toFormat",
       "text": "View",

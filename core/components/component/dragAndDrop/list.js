@@ -2,8 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { ContentTypeRender, Wrapper } from "nystem-components";
 import app from "nystem";
 import { Droppable, Draggable } from "./myDnd";
-
-export const DragAndDropListContext = React.createContext();
+import DragAndDropListContext from "./listContext";
 
 const DragAndDropList = ({ value = [], model, path, view }) => {
   const [droppableId] = useState(app.uuid());
@@ -27,7 +26,8 @@ const DragAndDropList = ({ value = [], model, path, view }) => {
 
   useEffect(() => {
     const onDragEnd = (result) => {
-      const value = view.getValue(valuePath) || [];
+      const currentValue = view.getValue(valuePath) || [];
+      const value = [...currentValue];
 
       let updated = false;
 
@@ -37,17 +37,12 @@ const DragAndDropList = ({ value = [], model, path, view }) => {
         updated = true;
       }
 
-      if (
-        result.destination &&
-        result.destination.droppableId === droppableId
-      ) {
-        value.splice(result.destination.index, 0, result.source.value);
+      if (result.destination && result.destination.droppableId === droppableId) {
+        value.splice(result.destination.index, 0, app.clone(result.source.value));
         ids.current.splice(
           result.destination.index,
           0,
-          result.source.droppableId === droppableId
-            ? result.source.uuid
-            : app.uuid(),
+          result.source.droppableId === droppableId ? result.source.uuid : app.uuid(),
         );
         updated = true;
       }
@@ -59,9 +54,7 @@ const DragAndDropList = ({ value = [], model, path, view }) => {
       if (result.source.droppableId !== droppableId) return;
       const value = view.getValue(valuePath);
       result.source.value = value[result.source.index];
-      result.source.uuid = result.ctrlKey
-        ? app.uuid()
-        : ids.current[result.source.index];
+      result.source.uuid = result.ctrlKey ? app.uuid() : ids.current[result.source.index];
     };
 
     app.on("dragAndDropOnDragEnd", 100, onDragEndAddValue);
@@ -78,33 +71,16 @@ const DragAndDropList = ({ value = [], model, path, view }) => {
     <Droppable droppableId={droppableId} type={valueType}>
       {(provided, snapshot) => (
         <Wrapper
-          className={[
-            model.className,
-            snapshot.isDraggingOver && model.hoverClassName,
-          ]}
+          className={[model.className, snapshot.isDraggingOver && model.hoverClassName]}
           {...provided.droppableProps}
           ref={provided.innerRef}
         >
           {value.map((item, index) => (
-            <Draggable
-              key={getId(index)}
-              draggableId={getId(index)}
-              index={index}
-              minHeight={model.minHeight}
-            >
+            <Draggable key={getId(index)} draggableId={getId(index)} index={index} minHeight={model.minHeight}>
               {(provided) => (
-                <div
-                  ref={provided.innerRef}
-                  {...provided.draggableProps}
-                  style={provided.draggableProps.style}
-                >
-                  <DragAndDropListContext.Provider
-                    value={provided.dragHandleProps}
-                  >
-                    <ContentTypeRender
-                      path={`${valuePath}.${index}`}
-                      items={model.item}
-                    />
+                <div ref={provided.innerRef} {...provided.draggableProps} style={provided.draggableProps.style}>
+                  <DragAndDropListContext.Provider value={provided.dragHandleProps}>
+                    <ContentTypeRender path={`${valuePath}.${index}`} items={model.item} />
                   </DragAndDropListContext.Provider>
                 </div>
               )}

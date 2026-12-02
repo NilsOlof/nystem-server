@@ -35,14 +35,7 @@ export default function addEventHandler(context, mapevents) {
 
     callbacksprio[event].splice(pos, 0, prio);
     callbacks[event].splice(pos, 0, callback);
-    callers[event].splice(
-      pos,
-      0,
-      getStackTrace(5).replace(
-        __dirname.replace(/core[\\\/]server[\\\/]debug/, ""),
-        "",
-      ),
-    );
+    callers[event].splice(pos, 0, getStackTrace(5).replace(__dirname.replace(/core[\\\/]server[\\\/]debug/, ""), ""));
   }
 
   context.off = (event, callback) => {
@@ -68,10 +61,7 @@ export default function addEventHandler(context, mapevents) {
       "Do event ",
       event,
       data,
-      getStackTrace(fromFunction ? 3 : 2).replace(
-        __dirname.replace("lib", ""),
-        "",
-      ),
+      getStackTrace(fromFunction ? 3 : 2).replace(__dirname.replace("lib", ""), ""),
     );
 
     data = data || {};

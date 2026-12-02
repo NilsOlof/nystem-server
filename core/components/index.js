@@ -1,11 +1,7 @@
 export default (app) => {
   const addListner = ({ source, collection, fieldId }) => {
     if (!app.database[source] || !app.database[source].on) {
-      console.error(
-        "Missing reference",
-        collection.contentType.machinename,
-        source,
-      );
+      console.error("Missing reference", collection.contentType.machinename, source);
       return;
     }
 
@@ -13,9 +9,7 @@ export default (app) => {
       const { _id } = query.data;
       collection.search({ role: "super", count: 1000 }).then(({ data }) => {
         data = data || [];
-        const removeFrom = data.filter((item) =>
-          (item[fieldId] || []).includes(_id),
-        );
+        const removeFrom = data.filter((item) => (item[fieldId] || []).includes(_id));
 
         removeFrom.forEach((item) =>
           collection.save({
@@ -41,9 +35,7 @@ export default (app) => {
         if (item.type !== "reference") return;
         const fieldId = item.id;
 
-        app.on("start", () =>
-          addListner({ source: item.source, collection, fieldId }),
-        );
+        app.on("start", () => addListner({ source: item.source, collection, fieldId }));
       });
     });
   });

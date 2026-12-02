@@ -4,7 +4,7 @@ import app from "nystem";
 
 const types = {
   default: {
-    wrapper: "mb-3 border border-gray-300 shadow-xl rounded",
+    wrapper: "mb-3 border border-gray-200 shadow-xl rounded",
     body: "m-3",
     header: "bg-gray-200 pointer p-1 pl-3",
   },
@@ -14,15 +14,11 @@ const types = {
     header: "text-white pointer p-1 pl-3",
   },
   defaultWithoutPadding: {
-    wrapper: "mb-3 border border-gray-300 shadow-xl rounded",
+    wrapper: "mb-3 border border-gray-200 shadow-xl rounded",
     body: "",
     header: "bg-gray-200 pointer pl-2 pr-1",
   },
-  compact: {
-    wrapper: "",
-    body: "",
-    header: "",
-  },
+  compact: { wrapper: "", body: "", header: "" },
 };
 
 const Panel = ({ body, header, className, expandedClass, ...props }) => {
@@ -31,23 +27,35 @@ const Panel = ({ body, header, className, expandedClass, ...props }) => {
 
   const toggleExpand = () => {
     setSexpanded(!expanded);
-    app.stateStore.set(panelElement, !expanded, props.stateStore);
+    if (props.stateStore === "persistent")
+      app.storage.setItem({ id: `panel:${props.saveId || app.domPathId(panelElement.current)}`, value: !expanded });
+    else app.stateStore.set(panelElement, !expanded, props.stateStore);
   };
 
   useEffect(() => {
+    if (props.stateStore === "persistent") return;
     const storedState = app.stateStore.get(panelElement, props.stateStore);
     if (storedState === null || storedState === expanded) return;
     setSexpanded(storedState);
   }, [expanded, props.stateStore]);
+
+  useEffect(() => {
+    if (props.stateStore !== "persistent") return;
+    let disposed = false;
+    app.storage.getItem({ id: `panel:${props.saveId || app.domPathId(panelElement.current)}` }).then(({ value }) => {
+      if (!disposed && [true, false, "true", "false"].includes(value)) setSexpanded(value === true || value === "true");
+    });
+    return () => {
+      disposed = true;
+    };
+  }, [props.stateStore, props.saveId]);
 
   const type = types[props.type || "default"];
   const hiddenClass = !expandedClass && "hidden";
 
   const head = (
     <Wrapper className={type.header}>
-      <PanelContext.Provider value={{ toggleExpand, expanded }}>
-        {header}
-      </PanelContext.Provider>
+      <PanelContext.Provider value={{ toggleExpand, expanded }}>{header}</PanelContext.Provider>
     </Wrapper>
   );
 

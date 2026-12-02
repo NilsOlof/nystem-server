@@ -4,11 +4,7 @@ import app from "nystem";
 const FloatSum = ({ view, setValue, model }) => {
   useEffect(() => {
     const setSum = async (query) => {
-      let { data } = await app.database[view.contentType].search({
-        ...query,
-        count: 100000,
-        position: 0,
-      });
+      let { data } = await app.database[view.contentType].search({ ...query, count: 100000, position: 0 });
       if (!data) data = [];
       setValue(data.reduce((sum, item) => parseFloat(item[model.id]) + sum, 0));
     };

@@ -2,16 +2,19 @@ import React, { useRef, useState } from "react";
 import { Wrapper, ContentTypeRender } from "nystem-components";
 import app from "nystem";
 
-const ViewTextCopyContent = ({ model, path, view }) => {
+const ViewTextCopyContent = ({ model, path, view, children, copyValue }) => {
   const ref = useRef();
   const refSrc = useRef();
   const [active, setActive] = useState(false);
 
   const doCopyVal = () => {
     const { current } = ref;
-    current.value = !model.value
-      ? refSrc.current.innerText
-      : app.insertVal(model.value, view, path);
+    current.value =
+      copyValue === undefined
+        ? !model.value
+          ? refSrc.current.innerText
+          : app.insertVal(model.value, view, path)
+        : copyValue;
 
     current.style.display = "block";
     current.select();
@@ -31,25 +34,13 @@ const ViewTextCopyContent = ({ model, path, view }) => {
 
   return (
     <>
-      <textarea
-        className="bg-black"
-        ref={ref}
-        style={{
-          display: "none",
-          position: "absolute",
-        }}
-        readOnly={true}
-      />
+      <textarea className="bg-black" ref={ref} style={{ display: "none", position: "absolute" }} readOnly={true} />
       <Wrapper
         ref={refSrc}
-        className={[
-          model.className,
-          active && "copyItemBounce",
-          "cursor-pointer",
-        ]}
+        className={[model.className, active && "copyItemBounce", "cursor-pointer"]}
         onClick={doCopyVal}
       >
-        <ContentTypeRender path={path} items={model.item} />
+        {children || <ContentTypeRender path={path} items={model.item} />}
       </Wrapper>
     </>
   );

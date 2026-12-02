@@ -7,31 +7,46 @@ const ViewButtonAutoSave = ({ view, model }) => {
   useEffect(() => {
     let saveIds = [];
     let saveDelay = false;
+    let saving = false;
 
     const saveToDb = async () => {
+      if (saving) {
+        saveDelay = setTimeout(saveToDb, delay);
+        return;
+      }
       saveDelay = false;
+      saving = true;
 
       const { errors = [] } = await view.event("validate");
-      if ((!saveIds.length && view.value._id) || errors.length) return;
+      if ((!saveIds.length && view.value._id) || errors.length) {
+        saving = false;
+        return;
+      }
 
-      const reduceById = (res, id) => ({ ...res, [id]: view.getValue(id) });
+      const reduceById = (res, id) => ({ ...res, [id]: view.getValue(id) ?? null });
 
       const hasId = !!(view.value._id || view.id);
+      const ids = saveIds;
+      saveIds = [];
 
-      const data = await app.database[view.contentType].save({
-        data: hasId
-          ? saveIds.reduce(reduceById, {
-              _id: view.value._id || view.id,
-            })
-          : view.value,
+      const { data, error, id, redirectURL } = await app.database[view.contentType].save({
+        data: hasId ? ids.reduce(reduceById, { _id: view.value._id || view.id }) : view.value,
         fields: hasId,
       });
+      saving = false;
 
-      if (!view.value._id) await view.setValue({ path: "_id", value: data.id });
+      if (error) {
+        saveIds = [...new Set([...ids, ...saveIds])];
+        view.event("error", error);
+        return;
+      }
 
-      view.event("save", view.value);
+      if (!view.value._id) {
+        await view.setValue({ path: "_id", value: data?._id || id });
+        if (model.redirectOnCreate && redirectURL) window.history.replaceState({}, "", redirectURL);
+      }
 
-      saveIds = [];
+      view.event("save", data);
     };
 
     const handleChange = ({ id, value }) => {
@@ -46,13 +61,14 @@ const ViewButtonAutoSave = ({ view, model }) => {
       }
       if (!saveDelay) saveDelay = setTimeout(saveToDb, delay);
     };
-    if (!view.value._id && Object.keys(view.value).length)
-      saveDelay = setTimeout(saveToDb, delay);
+    if (!view.value._id && Object.keys(view.value).length) saveDelay = setTimeout(saveToDb, delay);
 
     view.on("change", -2100, handleChange);
     return () => {
       view.off("change", handleChange);
-      if (saveDelay) clearTimeout(saveDelay);
+      if (!saveDelay) return;
+      clearTimeout(saveDelay);
+      saveToDb();
     };
   }, [delay, view]);
 

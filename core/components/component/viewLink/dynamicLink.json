@@ -1,20 +1,8 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "type": "text",
-      "text": "Text",
-      "id": "text"
-    },
-    {
-      "id": "href",
-      "text": "Href",
-      "type": "text"
-    },
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "type": "text", "text": "Text", "id": "text" },
+    { "id": "href", "text": "Href", "type": "text" },
     {
       "id": "renderType",
       "text": "Render type",
@@ -23,10 +11,6 @@
       "limit": 1,
       "inline": true
     },
-    {
-      "id": "match",
-      "text": "Active on match",
-      "type": "text"
-    }
+    { "id": "match", "text": "Active on match", "type": "text" }
   ]
 }

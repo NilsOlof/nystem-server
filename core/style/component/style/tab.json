@@ -1,0 +1,8 @@
+{
+  "item": [
+    { "id": "id", "text": "Id", "type": "text" },
+    { "id": "text", "text": "Text", "type": "text" },
+    { "id": "url", "text": "URL", "type": "text" },
+    { "id": "item", "text": "Content", "type": "viewCreator", "expanded": true }
+  ]
+}

@@ -1,20 +1,8 @@
 {
   "item": [
-    {
-      "type": "gridselect",
-      "id": "className",
-      "text": "Class"
-    },
-    {
-      "type": "text",
-      "id": "text",
-      "text": "Text"
-    },
-    {
-      "type": "text",
-      "id": "textField",
-      "text": "Text field id"
-    },
+    { "type": "gridselect", "id": "className", "text": "Class" },
+    { "type": "text", "id": "text", "text": "Text" },
+    { "type": "text", "id": "textField", "text": "Text field id" },
     {
       "text": "Filter",
       "type": "multigroup",
@@ -23,40 +11,19 @@
       "expandable": false,
       "expanded": true,
       "item": [
-        {
-          "id": "and",
-          "text": "And",
-          "type": "matrix",
-          "rowLabel": ["Field", "Value"]
-        },
+        { "id": "and", "text": "And", "type": "matrix", "rowLabel": ["Field", "Value"] },
         {
           "type": "switchButtons",
           "item": [
-            {
-              "id": "exact",
-              "text": "Exact search",
-              "type": "boolean"
-            },
-            {
-              "id": "removeifempty",
-              "text": "Remove if empty value",
-              "type": "boolean"
-            }
+            { "id": "exact", "text": "Exact search", "type": "boolean" },
+            { "id": "removeifempty", "text": "Remove if empty value", "type": "boolean" }
           ]
         }
       ],
       "itemExpanded": true
     },
-    {
-      "type": "text",
-      "id": "saveId",
-      "text": "Save id"
-    },
-    {
-      "text": "Float label",
-      "type": "boolean",
-      "id": "floatlabel"
-    },
+    { "type": "text", "id": "saveId", "text": "Save id" },
+    { "text": "Float label", "type": "boolean", "id": "floatlabel" },
     {
       "type": "select",
       "id": "render",
@@ -66,50 +33,18 @@
       "inline": true,
       "option": ["button", "checkbox", "dropdown"]
     },
-    {
-      "type": "int",
-      "id": "limit",
-      "text": "Limit"
-    },
+    { "type": "int", "id": "limit", "text": "Limit" },
     {
       "type": "switchButtons",
       "item": [
-        {
-          "type": "boolean",
-          "id": "inline",
-          "text": "Inline"
-        },
-        {
-          "type": "boolean",
-          "id": "nolabel",
-          "text": "No label"
-        },
-        {
-          "type": "boolean",
-          "text": "Exact",
-          "id": "exact"
-        },
-        {
-          "type": "boolean",
-          "text": "Exclude not active",
-          "id": "excludeNotActive"
-        }
+        { "type": "boolean", "id": "inline", "text": "Inline" },
+        { "type": "boolean", "id": "nolabel", "text": "No label" },
+        { "type": "boolean", "text": "Exact", "id": "exact" },
+        { "type": "boolean", "text": "Exclude not active", "id": "excludeNotActive" }
       ]
     },
-    {
-      "text": "Dropdown text",
-      "type": "text",
-      "id": "dropdownText"
-    },
-    {
-      "text": "Label class",
-      "type": "gridselect",
-      "id": "classNameLabel"
-    },
-    {
-      "text": "Input class",
-      "type": "gridselect",
-      "id": "classNameInput"
-    }
+    { "text": "Dropdown text", "type": "text", "id": "dropdownText" },
+    { "text": "Label class", "type": "gridselect", "id": "classNameLabel" },
+    { "text": "Input class", "type": "gridselect", "id": "classNameInput" }
   ]
 }

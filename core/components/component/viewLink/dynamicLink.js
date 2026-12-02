@@ -8,10 +8,8 @@ const ViewLinkDynamicLink = ({ model, view, path }) => {
       let val = "";
       if (p1 === "_language") val = app.settings.lang;
       else if (p1 === "id") val = view.id;
-      else if (p1.indexOf("params.") === 0)
-        val = view.params[p1.replace("params.", "")];
-      else if (p1.indexOf("baseView.") !== 0)
-        val = view.getValue(p1.replace("..", path));
+      else if (p1.indexOf("params.") === 0) val = view.params[p1.replace("params.", "")];
+      else if (p1.indexOf("baseView.") !== 0) val = view.getValue(p1.replace("..", path));
       else {
         p1 = p1.replace("baseView.", "");
         val = view.baseView.getValue(p1.replace("..", path));
@@ -23,11 +21,7 @@ const ViewLinkDynamicLink = ({ model, view, path }) => {
   const { href, match, className } = model;
 
   return (
-    <Link
-      className={className ? className.join(" ") : ""}
-      to={insertVal(href)}
-      match={insertVal(match)}
-    >
+    <Link className={className ? className.join(" ") : ""} to={insertVal(href)} match={insertVal(match)}>
       {app.t(model.text)}
     </Link>
   );

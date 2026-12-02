@@ -1,29 +1,13 @@
 {
   "text": "Open by path",
   "item": [
-    {
-      "text": "Match",
-      "id": "match",
-      "type": "text"
-    },
+    { "text": "Match", "id": "match", "type": "text" },
     {
       "type": "switchButtons",
       "item": [
-        {
-          "type": "boolean",
-          "id": "invert",
-          "text": "Invert"
-        },
-        {
-          "type": "boolean",
-          "id": "useSearch",
-          "text": "Use search"
-        },
-        {
-          "type": "boolean",
-          "id": "closeOnChange",
-          "text": "Close on change"
-        }
+        { "type": "boolean", "id": "invert", "text": "Invert" },
+        { "type": "boolean", "id": "useSearch", "text": "Use search" },
+        { "type": "boolean", "id": "closeOnChange", "text": "Close on change" }
       ]
     }
   ]

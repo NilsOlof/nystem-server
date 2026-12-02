@@ -8,20 +8,11 @@ const EmailInput = ({ model, view, focus, setValue, value, className }) => {
   const { disabled, length, text, clearButton, classNameInput } = model;
   const [id] = useState(app.uuid);
 
-  const componentClassName = [
-    className,
-    ...(model.className || []),
-    "textInput",
-  ];
+  const componentClassName = [className, ...(model.className || []), "textInput"];
   if (clearButton) componentClassName.push("flex");
 
   return (
-    <InputWrapper
-      id={id}
-      model={model}
-      error={error}
-      className={componentClassName}
-    >
+    <InputWrapper id={id} model={model} error={error} className={componentClassName}>
       <Input
         id={id}
         placeholder={app.t(text)}

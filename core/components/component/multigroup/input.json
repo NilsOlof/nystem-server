@@ -1,27 +1,9 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "type": "gridselect",
-      "id": "rowClassName",
-      "text": "Row class name"
-    },
-    {
-      "text": "Header fields",
-      "id": "header",
-      "type": "viewCreator",
-      "expanded": true
-    },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "type": "gridselect", "id": "rowClassName", "text": "Row class name" },
+    { "text": "Header fields", "id": "header", "type": "viewCreator", "expanded": true },
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ],
   "fallback": {
     "type": "bootstrap",
@@ -31,12 +13,7 @@
       {
         "type": "dragAndDrop",
         "format": "list",
-        "field": [
-          {
-            "type": "multigroup",
-            "id": "testmultigroup"
-          }
-        ],
+        "field": [{ "type": "multigroup", "id": "testmultigroup" }],
         "valueType": "multigroup",
         "item": [
           {
@@ -48,24 +25,13 @@
               {
                 "type": "bootstrap",
                 "item": [
-                  {
-                    "type": "dragAndDrop",
-                    "format": "handle",
-                    "icon": true
-                  },
+                  { "type": "dragAndDrop", "format": "handle", "icon": true },
                   {
                     "type": "bootstrap",
                     "format": "panelToggle",
                     "icon": true,
                     "className": ["grow", "flex", "items-center"],
-                    "item": [
-                      {
-                        "type": "text",
-                        "id": "testmultigroup._id",
-                        "format": "view",
-                        "fallback": "Id"
-                      }
-                    ]
+                    "item": [{ "type": "text", "id": "testmultigroup._id", "format": "view", "fallback": "Id" }]
                   },
                   {
                     "type": "multigroup",
@@ -113,13 +79,7 @@
             "type": "bootstrap",
             "format": "panelToggle",
             "icon": true,
-            "item": [
-              {
-                "type": "viewText",
-                "text": "{name}",
-                "format": "view"
-              }
-            ],
+            "item": [{ "type": "viewText", "text": "{name}", "format": "view" }],
             "className": ["grow", "flex", "items-center"]
           },
           {

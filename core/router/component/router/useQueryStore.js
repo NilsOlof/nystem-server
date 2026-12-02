@@ -40,15 +40,9 @@ const useRouterQueryStore = (saveId, type, push, reload) => {
     const { pathname } = location;
     const reg = `(^\\?)|(\\&${saveId}=[^\\s&]*)`;
     const rest = search.replace(new RegExp(reg, "gi"), "");
-    const add = value
-      ? `&${saveId}=${value.toString().replace(/ /g, "%20")}`
-      : "";
+    const add = value ? `&${saveId}=${value.toString().replace(/ /g, "%20")}` : "";
 
-    window.history[push ? "pushState" : "replaceState"](
-      {},
-      "",
-      `${pathname}?${rest}${add}`,
-    );
+    window.history[push ? "pushState" : "replaceState"]({}, "", `${pathname}?${rest}${add}`);
   };
 
   return [value === "" ? undefined : value, setRouterValue];

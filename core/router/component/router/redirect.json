@@ -1,9 +1,1 @@
-{
-  "item": [
-    {
-      "id": "to",
-      "text": "Redirect to",
-      "type": "text"
-    }
-  ]
-}
+{ "item": [{ "id": "to", "text": "Redirect to", "type": "text" }] }

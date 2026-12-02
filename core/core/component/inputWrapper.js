@@ -2,25 +2,16 @@ import app from "nystem";
 import { Wrapper } from "nystem-components";
 import "./inputWrapper.css";
 
-const InputWrapper = ({
-  model,
-  error,
-  className: pClassName,
-  children,
-  id,
-}) => {
+const InputWrapper = ({ model, error, className: pClassName, children, id }) => {
   const inputWidth = model.classNameInput;
 
   function label() {
     const classNameLabel = [...(model.classNameLabel || [])];
     if (!model.floatlabel)
-      classNameLabel.push(
-        "mr-3 font-semibold sm:w-40 w-1/4 text-right align-top mt-1 flex-shrink-0",
-      );
+      classNameLabel.push("mr-3 font-semibold sm:w-40 w-1/4 text-right align-top mt-1 flex-shrink-0");
 
     if (!model.text) return null;
-    const text =
-      typeof model.text === "string" ? app.t(model.text) : model.text;
+    const text = typeof model.text === "string" ? app.t(model.text) : model.text;
 
     return (
       <Wrapper renderAs="label" htmlFor={id} className={classNameLabel}>
@@ -50,11 +41,7 @@ const InputWrapper = ({
   }
 
   const info = () =>
-    model.info ? (
-      <span className="mt-2 block align-top text-gray-500 sm:ml-48">
-        {app.t(model.info)}
-      </span>
-    ) : null;
+    model.info ? <span className="mt-2 block align-top text-gray-500 sm:ml-48">{app.t(model.info)}</span> : null;
 
   const className = pClassName || model.className;
 

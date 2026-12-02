@@ -1,0 +1,12 @@
+{
+  "fill": { "solid": "srgb:0.13,0.012,0.008,1" },
+  "groups": [
+    {
+      "layers": [{ "name": "Nystem", "image-name": "Nystem.png", "glass": false }],
+      "specular": false,
+      "shadow": { "kind": "none", "opacity": 0 },
+      "translucency": { "enabled": false, "value": 0 }
+    }
+  ],
+  "supported-platforms": { "squares": ["macOS"] }
+}

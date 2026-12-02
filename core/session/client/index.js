@@ -3,10 +3,7 @@ import session from "./session";
 export default (app) => {
   session(app);
 
-  const addContents = (token) => ({
-    method: "POST",
-    body: JSON.stringify({ token }),
-  });
+  const addContents = (token) => ({ method: "POST", body: JSON.stringify({ token }) });
 
   app.on("login", -100, ({ token }) => {
     if (!token) return;

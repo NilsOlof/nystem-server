@@ -15,11 +15,7 @@ const ReferenceExposedField = ({ model, view, path }) => {
         filter.$and.push({ _id: product });
       }
 
-      const { data: option } = await app.database[model.source].search({
-        filter,
-        count: 2000,
-        sortby: "name",
-      });
+      const { data: option } = await app.database[model.source].search({ filter, count: 2000, sortby: "name" });
       setOption(option);
     };
 
@@ -47,10 +43,7 @@ const ReferenceExposedField = ({ model, view, path }) => {
   delete selectModel.source;
   delete selectModel.mandatory;
 
-  selectModel.option = option.map((item) => ({
-    ...item,
-    text: item[model.textField || "name"],
-  }));
+  selectModel.option = option.map((item) => ({ ...item, text: item[model.textField || "name"] }));
 
   return <SelectExposedField model={selectModel} view={view} />;
 };

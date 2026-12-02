@@ -24,11 +24,7 @@ const ConditionalSet = ({ view, model, value }) => {
       if (setValue === "true") setValue = true;
       if (setValue === "undefined") setValue = undefined;
 
-      if (
-        id === condId &&
-        testCondition(condId, condVal) &&
-        view.getValue(setId) !== setValue
-      )
+      if (id === condId && testCondition(condId, condVal) && view.getValue(setId) !== setValue)
         view.setValue({ path: setId, value: setValue });
     };
 

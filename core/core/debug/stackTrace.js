@@ -127,30 +127,20 @@ define(["source-map/lib/source-map-consumer"], function (source_map_consumer) {
       return;
     }
 
-    if (
-      e.target.status === 200 ||
-      (uri.slice(0, 7) === "file://" && e.target.status === 0)
-    ) {
+    if (e.target.status === 200 || (uri.slice(0, 7) === "file://" && e.target.status === 0)) {
       // find .map in file.
       //
       // attempt to find it at the very end of the file, but tolerate trailing
       // whitespace inserted by some packers.
-      const match = e.target.responseText.match(
-        "//# [s]ourceMappingURL=(.*)[\\s]*$",
-        "m",
-      );
+      const match = e.target.responseText.match("//# [s]ourceMappingURL=(.*)[\\s]*$", "m");
       if (match && match.length === 2) {
         // get the map
         const mapUri = match[1];
 
-        const embeddedSourceMap = mapUri.match(
-          "data:application/json;(charset=[^;]+;)?base64,(.*)",
-        );
+        const embeddedSourceMap = mapUri.match("data:application/json;(charset=[^;]+;)?base64,(.*)");
 
         if (embeddedSourceMap && embeddedSourceMap[2]) {
-          this.mapForUri[uri] = new source_map_consumer.SourceMapConsumer(
-            atob(embeddedSourceMap[2]),
-          );
+          this.mapForUri[uri] = new source_map_consumer.SourceMapConsumer(atob(embeddedSourceMap[2]));
           this.done(this.mapForUri);
         } else {
           if (!absUrlRegex.test(mapUri)) {
@@ -171,13 +161,8 @@ define(["source-map/lib/source-map-consumer"], function (source_map_consumer) {
           xhrMap.onreadystatechange = function () {
             if (xhrMap.readyState === 4) {
               that.sem--;
-              if (
-                xhrMap.status === 200 ||
-                (mapUri.slice(0, 7) === "file://" && xhrMap.status === 0)
-              ) {
-                that.mapForUri[uri] = new source_map_consumer.SourceMapConsumer(
-                  xhrMap.responseText,
-                );
+              if (xhrMap.status === 200 || (mapUri.slice(0, 7) === "file://" && xhrMap.status === 0)) {
+                that.mapForUri[uri] = new source_map_consumer.SourceMapConsumer(xhrMap.responseText);
               }
               if (that.sem === 0) {
                 that.done(that.mapForUri);
@@ -215,25 +200,15 @@ define(["source-map/lib/source-map-consumer"], function (source_map_consumer) {
 
         if (map) {
           // we think we have a map for that uri. call source-map library
-          const origPos = map.originalPositionFor({
-            line: line,
-            column: column,
-          });
+          const origPos = map.originalPositionFor({ line: line, column: column });
           result.push(
-            formatOriginalPosition(
-              origPos.source,
-              origPos.line,
-              origPos.column,
-              origPos.name || origName(lines[i]),
-            ),
+            formatOriginalPosition(origPos.source, origPos.line, origPos.column, origPos.name || origName(lines[i])),
           );
         } else {
           // we can't find a map for that url, but we parsed the row.
           // reformat unchanged line for consistency with the sourcemapped
           // lines.
-          result.push(
-            formatOriginalPosition(uri, line, column, origName(lines[i])),
-          );
+          result.push(formatOriginalPosition(uri, line, column, origName(lines[i])));
         }
       } else {
         // we weren't able to parse the row, push back what we were given
@@ -245,25 +220,13 @@ define(["source-map/lib/source-map-consumer"], function (source_map_consumer) {
   };
 
   function origName(origLine) {
-    const match = String(origLine).match(
-      isChromeOrEdge() || isIE11Plus() ? / +at +([^ ]*).*/ : /([^@]*)@.*/,
-    );
+    const match = String(origLine).match(isChromeOrEdge() || isIE11Plus() ? / +at +([^ ]*).*/ : /([^@]*)@.*/);
     return match && match[1];
   }
 
   const formatOriginalPosition = function (source, line, column, name) {
     // mimic chrome's format
-    return (
-      "    at " +
-      (name ? name : "(unknown)") +
-      " (" +
-      source +
-      ":" +
-      line +
-      ":" +
-      column +
-      ")"
-    );
+    return "    at " + (name ? name : "(unknown)") + " (" + source + ":" + line + ":" + column + ")";
   };
 
   // xmlhttprequest boilerplate
@@ -295,7 +258,5 @@ define(["source-map/lib/source-map-consumer"], function (source_map_consumer) {
     return xmlhttp;
   }
 
-  return {
-    mapStackTrace: mapStackTrace,
-  };
+  return { mapStackTrace: mapStackTrace };
 });

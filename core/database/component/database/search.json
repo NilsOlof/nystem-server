@@ -8,25 +8,12 @@
       "expandable": false,
       "expanded": true,
       "item": [
-        {
-          "id": "and",
-          "text": "And",
-          "type": "matrix",
-          "rowLabel": ["Field", "Value"]
-        },
+        { "id": "and", "text": "And", "type": "matrix", "rowLabel": ["Field", "Value"] },
         {
           "type": "switchButtons",
           "item": [
-            {
-              "id": "exact",
-              "text": "Exact search",
-              "type": "boolean"
-            },
-            {
-              "id": "removeifempty",
-              "text": "Remove if empty value",
-              "type": "boolean"
-            }
+            { "id": "exact", "text": "Exact search", "type": "boolean" },
+            { "id": "removeifempty", "text": "Remove if empty value", "type": "boolean" }
           ]
         }
       ],
@@ -41,54 +28,18 @@
       "namefield": "text",
       "field": "id",
       "limit": 1,
-      "default": {
-        "id": "_chdate",
-        "text": "Change date"
-      }
+      "default": { "id": "_chdate", "text": "Change date" }
     },
-    {
-      "id": "delay",
-      "text": "Delay",
-      "type": "int",
-      "default": 200
-    },
+    { "id": "delay", "text": "Delay", "type": "int", "default": 200 },
     {
       "type": "switchButtons",
       "item": [
-        {
-          "id": "noAutoUpdate",
-          "text": "No auto update",
-          "type": "boolean",
-          "default": true
-        },
-        {
-          "id": "exact",
-          "text": "Exact search",
-          "type": "boolean"
-        },
-        {
-          "id": "subView",
-          "text": "subView",
-          "type": "boolean"
-        },
-        {
-          "text": "Reverse sort",
-          "id": "reversesortby",
-          "type": "boolean",
-          "default": true
-        },
-        {
-          "text": "Reverse sort 2",
-          "id": "reversesortby2",
-          "type": "boolean",
-          "default": true
-        },
-        {
-          "text": "Reverse sort 3",
-          "id": "reversesortby3",
-          "type": "boolean",
-          "default": true
-        }
+        { "id": "noAutoUpdate", "text": "No auto update", "type": "boolean", "default": true },
+        { "id": "exact", "text": "Exact search", "type": "boolean" },
+        { "id": "subView", "text": "subView", "type": "boolean" },
+        { "text": "Reverse sort", "id": "reversesortby", "type": "boolean", "default": true },
+        { "text": "Reverse sort 2", "id": "reversesortby2", "type": "boolean", "default": true },
+        { "text": "Reverse sort 3", "id": "reversesortby3", "type": "boolean", "default": true }
       ]
     }
   ]

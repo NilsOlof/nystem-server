@@ -24,21 +24,12 @@ const DragAndDropFixedVal = ({ value, model, path }) => {
   const { item } = model;
 
   return (
-    <Droppable
-      droppableId={droppableId}
-      type={model.valueType}
-      isDropDisabled={true}
-    >
+    <Droppable droppableId={droppableId} type={model.valueType} isDropDisabled={true}>
       {(provided) => {
         // console.log(provided);
         return (
           <div {...provided.droppableProps} ref={provided.innerRef}>
-            <Draggable
-              key={droppableId}
-              draggableId={droppableId}
-              index={0}
-              minHeight={model.minHeight}
-            >
+            <Draggable key={droppableId} draggableId={droppableId} index={0} minHeight={model.minHeight}>
               {(provided) => {
                 // console.log(provided.draggableProps.style);
                 return (

@@ -34,11 +34,7 @@ const TextExposedField = ({ model, view }) => {
         ...model,
         mandatory: false,
         clearButton: !model.noClearButton,
-        classNameInput: [
-          !model.noWrapper && "w-full",
-          className,
-          model.classNameInput,
-        ],
+        classNameInput: [!model.noWrapper && "w-full", className, model.classNameInput],
         selectAllOnFocus: true,
       }}
       value={value}

@@ -1,11 +1,8 @@
 /* eslint-disable space-in-parens */
 import { useState, useEffect, useRef, useContext } from "react";
 import app from "nystem";
-import {
-  Wrapper,
-  DatabaseSearchContext,
-  ContentTypeRender,
-} from "nystem-components";
+import { Wrapper, Loading, DatabaseSearchContext, ContentTypeRender } from "nystem-components";
+import { LoadingItems } from "./dynamicInfinite";
 
 const canScroll = (el, scrollAxis) => {
   if (el[scrollAxis] === 0) {
@@ -20,46 +17,31 @@ const canScroll = (el, scrollAxis) => {
 };
 
 const isScrollableX = (el) =>
-  el.scrollWidth > el.clientWidth &&
-  canScroll(el, "scrollLeft") &&
-  getComputedStyle(el).overflowX !== "hidden";
+  el.scrollWidth > el.clientWidth && canScroll(el, "scrollLeft") && getComputedStyle(el).overflowX !== "hidden";
 
 const isScrollableY = (el) =>
-  el.scrollHeight > el.clientHeight &&
-  canScroll(el, "scrollTop") &&
-  getComputedStyle(el).overflowY !== "hidden";
+  el.scrollHeight > el.clientHeight && canScroll(el, "scrollTop") && getComputedStyle(el).overflowY !== "hidden";
 
 const isScrollable = (el) => isScrollableX(el) || isScrollableY(el);
 
 function getScrollParent(element, includeHidden) {
   let { position, overflowY, overflowX, overflow } = getComputedStyle(element);
-  const overflowRegex = includeHidden
-    ? /(auto|scroll|hidden)/
-    : /(auto|scroll)/;
+  const overflowRegex = includeHidden ? /(auto|scroll|hidden)/ : /(auto|scroll)/;
 
   if (position === "fixed") return document.body;
 
   // eslint-disable-next-line no-cond-assign
-  for (let parent = element; (parent = parent.parentElement); ) {
+  for (let parent = element; (parent = parent.parentElement);) {
     ({ position, overflowY, overflowX, overflow } = getComputedStyle(parent));
 
     if (position === "absolute" && position === "static") continue;
-    if (
-      overflowRegex.test(overflow + overflowY + overflowX) &&
-      overflowX !== "hidden"
-    )
-      return parent;
+    if (overflowRegex.test(overflow + overflowY + overflowX) && overflowX !== "hidden") return parent;
   }
 
   return document.body;
 }
 
-const getStyle = (top, extend) => ({
-  position: "absolute",
-  top: `${top}px`,
-  width: "100%",
-  ...extend,
-});
+const getStyle = (top, extend) => ({ position: "absolute", top: `${top}px`, width: "100%", ...extend });
 
 const ViewListInfiniteSlot = ({ pos, hidden, slot, model, setSize, view }) => {
   const context = useContext(DatabaseSearchContext);
@@ -71,11 +53,9 @@ const ViewListInfiniteSlot = ({ pos, hidden, slot, model, setSize, view }) => {
     const db = app.database[view.contentType];
 
     const timer = setTimeout(() => {
-      db.search({
-        ...context.search,
-        position: slot * context.search.count,
-        data: undefined,
-      }).then((search) => search.data && setSlotSearch(search));
+      db.search({ ...context.search, position: slot * context.search.count, data: undefined }).then(
+        (search) => search.data && setSlotSearch(search),
+      );
     }, model.searchDelay || 10);
     return () => {
       clearTimeout(timer);
@@ -83,29 +63,32 @@ const ViewListInfiniteSlot = ({ pos, hidden, slot, model, setSize, view }) => {
   }, [context.search, model.searchDelay, slot, view.contentType]);
 
   useEffect(() => {
-    const setHeight = () => {
-      if (ref.current && ref.current.offsetHeight)
-        setSize(ref.current.offsetHeight);
-      else setTimeout(setHeight, 20);
+    const element = ref.current;
+    if (!element) return;
+    const measure = () => {
+      if (element.offsetHeight) setSize(element.offsetHeight);
     };
-    setTimeout(setHeight, 0);
-  }, [setSize]);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    return () => observer.disconnect();
+  }, [setSize, slotSearch]);
 
-  if (slot !== 0 && context.search.count * slot === context.search.searchTotal)
-    return null;
+  if (slot !== 0 && context.search.count * slot === context.search.searchTotal) return null;
 
   if (slot !== 0 && !slotSearch)
-    return (
-      <div
-        className="loading p-4 m-4 rounded-lg shadow h-4 max-w-xl"
-        style={getStyle(pos)}
-      />
+    return model.loadingItem?.length ? (
+      <div style={getStyle(pos)}>
+        <LoadingItems model={model} />
+      </div>
+    ) : (
+      <div className="loading p-4 m-4 rounded-lg shadow h-4 max-w-xl" style={getStyle(pos)} />
     );
 
   const contents = (
     <div
       ref={ref}
-      style={getStyle(pos, { visibility: hidden ? "hidden" : "visible" })}
+      style={getStyle(pos, { display: "flow-root", opacity: hidden ? 0 : 1, transition: "opacity 300ms" })}
     >
       <ContentTypeRender path={model.path} items={model.item} />
     </div>
@@ -113,11 +96,7 @@ const ViewListInfiniteSlot = ({ pos, hidden, slot, model, setSize, view }) => {
 
   if (slot === 0) return contents;
 
-  return (
-    <DatabaseSearchContext.Provider value={{ search: slotSearch }}>
-      {contents}
-    </DatabaseSearchContext.Provider>
-  );
+  return <DatabaseSearchContext.Provider value={{ search: slotSearch }}>{contents}</DatabaseSearchContext.Provider>;
 };
 
 const ViewListInfinite = ({ view, model }) => {
@@ -127,8 +106,6 @@ const ViewListInfinite = ({ view, model }) => {
 
   const [pos, setPos] = useState(0);
   const [height, setHeight] = useState(0);
-  const heightRef = useRef();
-  heightRef.current = height;
   const slotHeights = useRef({});
   if (!height) slotHeights.current = {};
 
@@ -158,8 +135,7 @@ const ViewListInfinite = ({ view, model }) => {
 
       const top = element.scrollY || element.scrollTop || 0;
 
-      const newPos =
-        parseInt((offset(top) / (height * slotsTotal)) * slotsTotal, 10) || 0;
+      const newPos = parseInt((offset(top) / (height * slotsTotal)) * slotsTotal, 10) || 0;
 
       if (pos === newPos) return;
       pos = newPos;
@@ -167,8 +143,7 @@ const ViewListInfinite = ({ view, model }) => {
     };
 
     const scrollEvent = () => {
-      if (!updateTimer)
-        updateTimer = setTimeout(updateSlots, model.slotUpdateDelay || 200);
+      if (!updateTimer) updateTimer = setTimeout(updateSlots, model.slotUpdateDelay || 200);
     };
 
     let width = window.innerWidth;
@@ -190,8 +165,7 @@ const ViewListInfinite = ({ view, model }) => {
       if (newTop > 0) top = newTop;
 
       element = getScrollParent(element, true);
-      if (element === window.document.body || element.tagName === "HTML")
-        element = window;
+      if (element === window.document.body || element.tagName === "HTML") element = window;
 
       element.addEventListener("scroll", scrollEvent);
       element.addEventListener("resize", resizeEvent);
@@ -208,11 +182,9 @@ const ViewListInfinite = ({ view, model }) => {
     };
   }, [height, model, search.count, search.searchTotal, slotsTotal]);
 
-  if (loading) return null;
+  if (loading && !searchTotal) return model.loadingItem?.length ? <LoadingItems model={model} /> : <Loading />;
 
-  const slots = Array(
-    slotsTotal - pos < slotLimit - 1 ? slotsTotal - pos + 1 : slotLimit,
-  ).fill();
+  const slots = Array(slotsTotal - pos < slotLimit - 1 ? slotsTotal - pos + 1 : slotLimit).fill();
 
   let at = pos * height;
   const getPos = () => {
@@ -225,10 +197,7 @@ const ViewListInfinite = ({ view, model }) => {
     <Wrapper
       ref={ref}
       className={model.className}
-      style={{
-        position: "relative",
-        height: `${height * (slotsTotal || slots.length)}px`,
-      }}
+      style={{ position: "relative", height: `${height * (slotsTotal || slots.length)}px` }}
     >
       {slots.map((und, index) => (
         <ViewListInfiniteSlot
@@ -239,8 +208,7 @@ const ViewListInfinite = ({ view, model }) => {
           hidden={height === 0}
           setSize={(newHeight) => {
             slotHeights.current[index + pos] = newHeight;
-
-            if (heightRef.current < newHeight) setHeight(newHeight);
+            setHeight(Math.max(...Object.values(slotHeights.current)));
           }}
           view={view}
           search={search}

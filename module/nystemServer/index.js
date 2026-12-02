@@ -601,7 +601,7 @@ const start = async (app) => {
   app.connection.on("serverCommitAndDeploy", (query) => startCommit(query, true));
 
   const devtoolsPanels = new Map();
-  const devtoolsReads = new Map();
+  const devtoolsRequests = new Map();
 
   app.connection.on("devtoolsAssistantPanel", async (query) => {
     await app.session.add(query);
@@ -613,12 +613,13 @@ const start = async (app) => {
 
   app.connection.on("disconnect", (id) => {
     devtoolsPanels.delete(id);
-    devtoolsReads.forEach((read) => {
-      if (read.panel === id) read.resolve({ error: "The DevTools panel was closed" });
+    devtoolsRequests.forEach((request) => {
+      request.panels.delete(id);
+      if (!request.panels.size) request.resolve({ error: "The DevTools panel was closed" });
     });
   });
 
-  app.connection.on("devtoolsAssistantRead", async (query) => {
+  app.connection.on("devtoolsAssistantRequest", async (query) => {
     await app.session.add(query);
     const { data: user } =
       query.session?.role === role
@@ -628,11 +629,11 @@ const start = async (app) => {
 
     const site = URL.parse(query.site)?.origin;
     const requestId = app.uuid();
-    let panel;
+    const panels = new Set();
     for (const [id, origin] of devtoolsPanels)
-      if (!panel && origin === site) {
+      if (origin === site) {
         const { missing } = await app.connection.emit({
-          type: "devtoolsAssistantRead",
+          type: "devtoolsAssistantRequest",
           id,
           requestId,
           requester: query.id,
@@ -643,24 +644,25 @@ const start = async (app) => {
           query: query.query,
         });
         if (missing) devtoolsPanels.delete(id);
-        else panel = id;
+        else panels.add(id);
       }
-    if (!panel) return { ...query, error: `Open the Nystem server DevTools panel on ${query.site}` };
+    if (!panels.size) return { ...query, error: `Open the Nystem server DevTools panel on ${query.site}` };
 
     const result = await new Promise((resolve) => {
-      devtoolsReads.set(requestId, { panel, resolve });
+      devtoolsRequests.set(requestId, { panels, resolve });
       setTimeout(() => resolve({ error: "No answer from the DevTools panel" }), 3 * 60 * 1000);
     });
-    devtoolsReads.delete(requestId);
-    if (result.error) console.error("nystemServer: Assistant read failed", site, query.contentType, result.error);
+    devtoolsRequests.delete(requestId);
+    if (result.error)
+      console.error("nystemServer: Assistant", query.action, "failed", site, query.contentType, result.error);
     return { ...query, ...result };
   });
 
   app.connection.on("devtoolsAssistantResult", (query) => {
-    const read = devtoolsReads.get(query.requestId);
-    if (read?.panel !== query.id) return query;
+    const request = devtoolsRequests.get(query.requestId);
+    if (!request?.panels.has(query.id)) return query;
     const { data, total, searchTotal, error } = query;
-    read.resolve({ data, total, searchTotal, error });
+    request.resolve({ data, total, searchTotal, error });
     return query;
   });
 

@@ -1,25 +1,8 @@
 {
   "item": [
-    {
-      "id": "className",
-      "text": "Class",
-      "type": "gridselect"
-    },
-    {
-      "type": "gridselect",
-      "id": "rowClassName",
-      "text": "Row class name"
-    },
-    {
-      "type": "int",
-      "id": "limit",
-      "text": "Limit rows to"
-    },
-    {
-      "text": "Fields",
-      "id": "item",
-      "type": "viewCreator",
-      "expanded": true
-    }
+    { "id": "className", "text": "Class", "type": "gridselect" },
+    { "type": "gridselect", "id": "rowClassName", "text": "Row class name" },
+    { "type": "int", "id": "limit", "text": "Limit rows to" },
+    { "text": "Fields", "id": "item", "type": "viewCreator", "expanded": true }
   ]
 }

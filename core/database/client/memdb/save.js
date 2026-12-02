@@ -1,6 +1,8 @@
 export default (app) => {
-  app.database.on("init", ({ collection, db }) => {
+  app.database.on("init", ({ collection, db, memdb }) => {
+    if (!memdb) return;
     collection.on("save", 2000, (query) => {
+      if (query.error) return;
       const id = query.id || (query.data && query.data._id);
       if (!id || query.oldData) return;
 

@@ -7,10 +7,5 @@ function outputFloat({ value, model }) {
   return app.settings.lang === "sv" ? value.replace(".", ",") : value;
 }
 
-const FloatView = (props) => (
-  <TextView
-    {...props}
-    value={outputFloat(props) || props.model.fallback || "0"}
-  />
-);
+const FloatView = (props) => <TextView {...props} value={outputFloat(props) || props.model.fallback || "0"} />;
 export default FloatView;

@@ -5,9 +5,7 @@ import app from "nystem";
 const SliderInput = ({ model, setValue, value }) => {
   const [id] = useState(app.uuid);
   const val = model.absolute ? value : ((value - model.min) / model.max) * 100;
-  const display = model.precision
-    ? parseFloat(val).toFixed(model.precision)
-    : parseInt(val, 10);
+  const display = model.precision ? parseFloat(val).toFixed(model.precision) : parseInt(val, 10);
 
   return (
     <InputWrapper id={id} model={model} className={model.className}>

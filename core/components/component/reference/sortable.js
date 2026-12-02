@@ -1,13 +1,8 @@
-import {
-  ContentTypeView,
-  InputWrapper,
-  Wrapper,
-  DragAndDropSortable,
-} from "nystem-components";
+import { ContentTypeView, InputWrapper, Wrapper, DragAndDropSortable } from "nystem-components";
 
 const ReferenceSortable = ({ model, view, value = [], setValue, path }) => {
   value = value instanceof Array ? value : [value];
-  const { renderFormat, className, source, itemClassName } = model;
+  const { renderFormat, className, source, itemClassName, dropClassName } = model;
 
   const option = (item) => ({
     key: item,
@@ -21,25 +16,27 @@ const ReferenceSortable = ({ model, view, value = [], setValue, path }) => {
     onReference: (item) => view.event(item.event, { ...item, model, path }),
   });
 
-  if (model.wrapper)
-    return (
-      <InputWrapper model={model}>
-        <DragAndDropSortable
-          Component={ContentTypeView}
-          items={value.map(option)}
-          setValue={setValue}
-        />
-      </InputWrapper>
-    );
-
-  return (
-    <Wrapper className={className}>
+  // A single reference has nothing to sort.
+  const items =
+    model.limit === 1 ? (
+      value.map((item) => {
+        const { key, ...props } = option(item);
+        return <ContentTypeView key={key} {...props} />;
+      })
+    ) : (
       <DragAndDropSortable
         Component={ContentTypeView}
         items={value.map(option)}
         setValue={setValue}
+        type={source}
+        className={dropClassName}
+        direction={model.direction}
+        handle={model.handle}
       />
-    </Wrapper>
-  );
+    );
+
+  if (model.wrapper) return <InputWrapper model={model}>{items}</InputWrapper>;
+
+  return <Wrapper className={className}>{items}</Wrapper>;
 };
 export default ReferenceSortable;

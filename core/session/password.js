@@ -1,17 +1,28 @@
 import crypto from "node:crypto";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
 
 const md5 = (text) => crypto.createHash("md5").update(text).digest("hex");
+let encryptBlowfishEcbFallback;
 
 let encryptPassword = (password, salt) => {
+  const passwordHash = md5(password);
+
   try {
     const encrypt = crypto.createCipheriv("BF-ECB", salt, "");
 
-    let hex = encrypt.update(md5(password), "ascii", "hex");
+    let hex = encrypt.update(passwordHash, "ascii", "hex");
     hex += encrypt.final("hex");
     return hex;
   } catch (e) {
-    console.log("crypto BF-ECB missing", md5(password));
-    return md5(password);
+    try {
+      encryptBlowfishEcbFallback ||= require("./blowfish-ecb.cjs");
+      return encryptBlowfishEcbFallback(passwordHash, salt);
+    } catch (fallbackError) {
+      console.log("crypto BF-ECB fallback missing", passwordHash, fallbackError);
+      return passwordHash;
+    }
   }
 };
 let checkPassword = (inPassword, bdPassword, salt) => bdPassword === encryptPassword(inPassword, salt);
@@ -32,16 +43,19 @@ export default async (app) => {
   app.on("init", () => {
     app.database.on("init", ({ collection, contentType, db }) => {
       if (!contentType._features || contentType._features.indexOf("password") === -1) return;
+      const passwordFields = contentType.item.filter((item) => item.type === "password").map((item) => item.id);
+      if (!passwordFields.length) return;
 
       collection.on(["get", "search", "find"], 990, (query) => {
         if (!query.data) return;
         query.data = JSON.parse(JSON.stringify(query.data));
-        if (query.data instanceof Array) for (let i = 0; i < query.data.length; i++) delete query.data[i].password;
-        else delete query.data.password;
+        for (const data of query.data instanceof Array ? query.data : [query.data])
+          for (const id of passwordFields) delete data[id];
       });
 
-      collection.on("save", ({ data = {}, oldData = {}, session = {} }) => {
-        if (data.role === oldData.role && data.password === oldData.password) return;
+      collection.on("save", ({ data, oldData = {}, session = {} }) => {
+        if (!data) return;
+        if (data.role === oldData.role && passwordFields.every((id) => data[id] === oldData[id])) return;
         if (session._id === data._id) return;
 
         app.session.logout(data);
@@ -50,23 +64,22 @@ export default async (app) => {
       collection.on("save", 990, (query) => {
         if (!query.data) return;
 
-        const { _id, password } = query.data;
-
-        if (_id) {
-          if (typeof password === "string" && password.length > 2) {
-            if (query.data.password !== query.oldData?.password && !query.passwordEncoded)
-              query.data.password = encryptPassword(password, _id);
-          } else query.data.password = query.oldData ? query.oldData.password : "aa";
-        } else {
-          query.data._id = app.uuid();
-          query.data.password = encryptPassword(password, query.data._id);
+        const { _id } = query.data;
+        if (!_id) query.data._id = app.uuid();
+        for (const id of passwordFields) {
+          if (_id) {
+            if (typeof query.data[id] === "string" && query.data[id].length > 2) {
+              if (query.data[id] !== query.oldData?.[id] && !query.passwordEncoded)
+                query.data[id] = encryptPassword(query.data[id], _id);
+            } else query.data[id] = query.oldData ? query.oldData[id] : "aa";
+          } else query.data[id] = encryptPassword(query.data[id], query.data._id);
         }
       });
 
       collection.on("save", -1100, (query) => {
         if (!query.data) return;
         query.data = { ...query.data };
-        delete query.data.password;
+        for (const id of passwordFields) delete query.data[id];
       });
 
       let loginField = false;
@@ -87,9 +100,10 @@ export default async (app) => {
         if (!user) return { ...data, error: "missing" };
         if (!data.password) return { ...data, error: "password" };
 
-        const valid = checkPassword(data.password, db.dbIndex[user._id].password, user._id);
+        const valid = checkPassword(data.password, db.dbIndex[user._id][passwordFields[0]], user._id);
 
-        if (valid === "old") await collection.save({ data: { ...user, password: data.password }, role: "super" });
+        if (valid === "old")
+          await collection.save({ data: { ...user, [passwordFields[0]]: data.password }, role: "super" });
 
         return valid ? { ...data, user } : { ...data, error: "password" };
       });
