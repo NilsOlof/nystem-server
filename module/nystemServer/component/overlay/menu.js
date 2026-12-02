@@ -32,7 +32,7 @@ const OverlayMenu = ({ model, path }) => {
   }, [expanded]);
 
   return (
-    <div ref={ref} className="relative mr-1">
+    <div ref={ref} className="relative ml-auto">
       <button
         ref={button}
         type="button"
@@ -48,7 +48,7 @@ const OverlayMenu = ({ model, path }) => {
         <nav
           id={id}
           aria-label="Main menu"
-          className="absolute left-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-lg border border-gray-700 bg-gray-900 p-1.5 text-sm font-normal shadow-xl"
+          className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-lg border border-gray-700 bg-gray-900 p-1.5 text-sm font-normal shadow-xl"
           onClick={() => setExpanded(false)}
         >
           <ContentTypeRender path={path} items={model.item} />

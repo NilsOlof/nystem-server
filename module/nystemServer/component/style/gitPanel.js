@@ -1,25 +1,20 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Wrapper, ContentTypeView, ContentTypeRender } from "nystem-components";
 import app from "nystem";
 
+let overviewWidth = 672;
+
 const GitPanelLayout = ({ model, path }) => {
-  const [width, setWidth] = useState(() => Number(localStorage.getItem("serverOverviewWidth")) || 896);
+  const [width, setWidth] = useState(overviewWidth);
 
-  const resize = (width) => setWidth(Math.max(384, Math.min(window.innerWidth - 492, width)));
-
-  useEffect(() => {
-    localStorage.setItem("serverOverviewWidth", width);
-  }, [width]);
-
-  useEffect(() => {
-    const onResize = () => setWidth((width) => Math.max(384, Math.min(window.innerWidth - 492, width)));
-    onResize();
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
+  const resize = (value) => {
+    overviewWidth = Math.max(384, Math.min(window.innerWidth - 492, value));
+    document.documentElement.style.setProperty("--server-overview-width", `${overviewWidth}px`);
+    setWidth(overviewWidth);
+  };
 
   return (
-    <Wrapper className={model.className} style={{ "--server-overview-width": `${width}px` }}>
+    <Wrapper className={model.className}>
       <ContentTypeRender path={path} items={model.item} />
       <div
         role="separator"
@@ -41,7 +36,7 @@ const GitPanelLayout = ({ model, path }) => {
         onKeyDown={(event) => {
           if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
           event.preventDefault();
-          resize(width + (event.key === "ArrowLeft" ? -16 : 16));
+          resize(overviewWidth + (event.key === "ArrowLeft" ? -16 : 16));
         }}
       />
     </Wrapper>

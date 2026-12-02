@@ -6,32 +6,25 @@
   menu.id = "nystem-mac-tools-menu";
   menu.setAttribute("aria-label", "Mac Tools");
   style.textContent = `
-    .fixed.top-0:has(#nystem-mac-tools-menu) {
+    .fixed.top-0:has(.ml-6) {
       z-index: 50;
-      padding-left: 56px;
+      pointer-events: none;
+    }
+    .fixed.top-0 :has(> .ml-6) {
+      padding-left: 82px;
       background: #000;
+      pointer-events: auto;
     }
-    .fixed.top-0 .max-w-4xl > .ml-5.mr-auto,
-    .fixed.top-0 .max-w-4xl > .tracking-tight,
-    nav[aria-label="Main menu"] a[href="/host/list"],
-    body:has(.fixed.top-0 .max-w-4xl > .ml-5.mr-auto.active) nav[aria-label="Main menu"] .active {
-      display: none;
-    }
-    .fixed.top-0 .ml-6:has(+ #nystem-mac-tools-menu) { display: block; }
-    .fixed.top-0 .max-w-4xl > * { order: 1; }
-    .fixed.top-0 .max-w-4xl > :is(:first-child, a:has(img)) { order: 0; }
-    body:has(#nystem-mac-tools-menu) :is(.server-overview-box, .server-overview-divider) { top: 44px; }
-    body:has(#nystem-mac-tools-menu) .server-overview-box .git-workspace { height: calc(100vh - 44px); }
     #nystem-mac-tools-menu {
       display: flex;
       gap: clamp(0.5rem, 1.25vw, 1.25rem);
       min-width: 0;
       overflow-x: auto;
       scrollbar-width: none;
-      margin-inline: clamp(0.5rem, 1.25vw, 1.25rem) auto;
+      margin-inline: clamp(0.5rem, 1.25vw, 1.25rem) 0;
       white-space: nowrap;
       color: #9ca3af;
-      font-size: 0.75rem;
+      font-size: 0.875rem;
       font-weight: 500;
     }
     #nystem-mac-tools-menu button { cursor: pointer; }
@@ -40,9 +33,9 @@
     #nystem-mac-tools-menu button[aria-pressed="true"] { color: white; }
     #nystem-mac-tools-panel {
       position: fixed;
-      inset: 44px 0 0;
+      inset: 36px 0 0;
       width: 100%;
-      height: calc(100% - 44px);
+      height: calc(100% - 36px);
       z-index: 40;
       background: #111821;
       border: 0;
@@ -99,7 +92,7 @@
   window.setWorkspaceFullScreen = (active) => panel?.classList.toggle("fullscreen", active);
 
   function mount() {
-    const servers = document.querySelector(".fixed.top-0 .max-w-4xl > .ml-6");
+    const servers = document.querySelector(".fixed.top-0 .ml-6");
     if (servers && servers.nextElementSibling !== menu) servers.after(menu);
     if (!servers && menu.isConnected) menu.remove();
     if (!servers && panel) select("close");
@@ -138,7 +131,7 @@
       if (
         panel &&
         !menu.contains(target) &&
-        target.closest("a[href], button:not([aria-expanded]), .ml-6.active")?.closest(".fixed.top-0")
+        target.closest("a[href], button:not([aria-expanded]), .active")?.closest(".fixed.top-0")
       ) {
         select("close");
       }

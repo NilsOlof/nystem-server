@@ -238,7 +238,7 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
         let point = view.convert(event.locationInWindow, from: nil)
         let x = point.x / view.pageZoom
         let y = (view.isFlipped ? point.y : view.bounds.maxY - point.y) / view.pageZoom
-        guard x >= 0, y >= 0, y < 44, let page = view.url else { return }
+        guard x >= 0, y >= 0, y < 36, let page = view.url else { return }
         let macTools = isHome
         guard macTools || isDashboard(page) else { return }
         windowDragEvent = event
@@ -260,9 +260,9 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     private func placeWindowButtons() {
         let buttons = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap(window.standardWindowButton)
         guard !window.styleMask.contains(.fullScreen), let titlebar = buttons.first?.superview?.superview else { return }
-        titlebar.frame = NSRect(x: 0, y: window.frame.height - 44, width: window.frame.width, height: 44)
+        titlebar.frame = NSRect(x: 0, y: window.frame.height - 36, width: window.frame.width, height: 36)
         for (index, button) in buttons.enumerated() {
-            button.setFrameOrigin(NSPoint(x: 16 + CGFloat(index) * (button.frame.width + 6), y: (44 - button.frame.height) / 2))
+            button.setFrameOrigin(NSPoint(x: 16 + CGFloat(index) * (button.frame.width + 6), y: (36 - button.frame.height) / 2))
         }
     }
 
