@@ -39,6 +39,7 @@ final class MenuBarStatus: NSObject, NSMenuDelegate {
     private var usageTitles: [[String]] = []
     private var usageImage: NSImage?
     private var resetCredits: [String: NSStackView] = [:]
+    private let claudeLogin = NSButton(title: "", target: nil, action: nil)
     private var readingClaudeResetCredits = false
     private var previous: [UInt32]?
     private var cpuPercentages: [Int?] = []
@@ -67,6 +68,15 @@ final class MenuBarStatus: NSObject, NSMenuDelegate {
         statusMenu.addItem(item)
         for (provider, label, _, _) in providers {
             let column = detailColumn(label, icon: providerIcons[provider], width: provider == "claude" ? 300 : 230)
+            if provider == "claude" {
+                claudeLogin.isBordered = false
+                claudeLogin.attributedTitle = NSAttributedString(string: "Log in to Claude Code",
+                    attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: NSColor.linkColor])
+                claudeLogin.target = self
+                claudeLogin.action = #selector(logInToClaude)
+                claudeLogin.isHidden = true
+                column.addArrangedSubview(claudeLogin)
+            }
             let credits = NSStackView()
             credits.orientation = .vertical
             credits.alignment = .leading
@@ -125,6 +135,20 @@ final class MenuBarStatus: NSObject, NSMenuDelegate {
         }
     }
 
+    @objc private func logInToClaude() {
+        statusItem?.menu?.cancelTracking()
+        claudeLogin.isEnabled = false
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let result = Result { try AIUsage.claudeLogin() }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.claudeLogin.isEnabled = true
+                if case .failure(let error) = result { NSLog("native-macos: %@", error.localizedDescription) }
+                self.refreshUsage()
+            }
+        }
+    }
+
     private func detailColumn(_ title: String, icon: NSImage?, width: CGFloat) -> NSStackView {
         let label = NSTextField(labelWithString: title)
         label.font = .systemFont(ofSize: 15, weight: .semibold)
@@ -155,6 +179,7 @@ final class MenuBarStatus: NSObject, NSMenuDelegate {
                     case .success(let usage):
                         self.usage[provider] = usage
                         self.usageErrors.removeValue(forKey: provider)
+                        if provider == "claude" { self.claudeLogin.isHidden = true }
                         if provider == "codex" {
                             self.renderResetCredits(usage.rateLimitResetCredits, provider: provider)
                         }
@@ -162,6 +187,7 @@ final class MenuBarStatus: NSObject, NSMenuDelegate {
                         let message = error.localizedDescription
                         NSLog("native-macos: Could not read %@ usage: %@", label, message)
                         self.usageErrors[provider] = message
+                        if provider == "claude" { self.claudeLogin.isHidden = !(error is AIUsage.ClaudeLoggedOut) }
                     }
                     self.render()
                 }

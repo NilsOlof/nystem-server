@@ -1,26 +1,28 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import app from "nystem";
-import { ContentTypeRender, Wrapper } from "nystem-components";
+import { ContentTypeRender, Wrapper, useLocation } from "nystem-components";
 import GitHistory from "./history";
 import GitFileBrowser from "./fileBrowser";
+import GitDependencies from "./dependencies";
 import { GitContext } from "../../client/context";
 
 const GitView = ({ model, view, path }) => {
   const [taskLog, setTaskLog] = useState({ open: false, action: "" });
-  const [fileBrowserOpen, setFileBrowserOpen] = useState(false);
+  const parts = useLocation().pathname.split("/");
+  const showPanel = (panel) =>
+    window.history.pushState({}, "", `${parts.slice(0, 4).join("/")}${panel ? `/${panel}` : ""}`);
+  const historyOpen = parts[4] === "history";
+  const fileBrowserOpen = parts[4] === "files";
+  const dependenciesOpen = parts[4] === "dependencies";
   const fileViewer = useRef({ dirty: false, busy: false });
   const showTaskLog = useCallback(
     (open, action) => {
       setTaskLog({ open, action });
-      if (open) {
-        setHistoryOpen(false);
-        if (!fileViewer.current.dirty && !fileViewer.current.busy) setFileBrowserOpen(false);
-      } else app.connection.emit({ type: "serverTaskClear", serverId: view.id, action });
+      if (!open) app.connection.emit({ type: "serverTaskClear", serverId: view.id, action });
     },
     [view.id],
   );
   const [history, setHistory] = useState(null);
-  const [historyOpen, setHistoryOpen] = useState(false);
   const [historySelected, setHistorySelected] = useState(null);
   const [files, setFiles] = useState([]);
   const [branch, setBranch] = useState("");
@@ -175,33 +177,27 @@ const GitView = ({ model, view, path }) => {
     setRefreshPending(false);
     refresh();
   }, [refreshPending, busy, edit, refresh]);
-  const openHistory = async () => {
-    if (historyOpen) {
-      setHistoryOpen(false);
-      return;
-    }
-    if (
-      activity.current ||
-      edit ||
-      fileViewer.current.busy ||
-      (fileViewer.current.dirty && !window.confirm("Discard unsaved changes?"))
-    )
-      return;
-    setFileBrowserOpen(false);
-    setHistoryOpen(true);
+  useEffect(() => {
+    if (!historyOpen) return;
     setHistory(null);
     activity.current++;
     setBusy(true);
     setError("");
-    try {
-      const { commits } = await request({ action: "history" });
-      setHistory(commits);
-      setHistorySelected(commits[0]?.hash || null);
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      finish();
-    }
+    request({ action: "history" })
+      .then(
+        ({ commits }) => {
+          setHistory(commits);
+          setHistorySelected(commits[0]?.hash || null);
+        },
+        (error) => setError(error.message),
+      )
+      .finally(finish);
+  }, [historyOpen, request, finish]);
+  const openHistory = (confirmed) => {
+    if (historyOpen) showPanel();
+    else if (activity.current || edit || fileViewer.current.busy) return;
+    else if (fileViewer.current.dirty && !confirmed) return true;
+    else showPanel("history");
   };
   const switchBranch = async (branch) => {
     if (activity.current || edit) return;
@@ -264,17 +260,6 @@ const GitView = ({ model, view, path }) => {
   };
   const act = async (action, targets, hunk) => {
     if (activity.current) return;
-    if (
-      action === "discard" &&
-      !window.confirm(
-        hunk !== undefined
-          ? "Discard this hunk?"
-          : targets.some((file) => file.code === "?")
-            ? "Delete this new file permanently?"
-            : "Discard the unstaged changes in this file?",
-      )
-    )
-      return;
     const focused =
       element.current.contains(document.activeElement) && document.activeElement.matches("[data-git-file]")
         ? { path: document.activeElement.dataset.gitPath, side: document.activeElement.dataset.gitSide }
@@ -330,16 +315,37 @@ const GitView = ({ model, view, path }) => {
   return (
     <GitContext.Provider
       value={{
-        taskLog: { ...taskLog, open: taskLog.open && !historyOpen },
+        taskLog,
+        panel: historyOpen ? (
+          <GitHistory
+            request={request}
+            view={view}
+            error={error}
+            history={history}
+            historySelected={historySelected}
+            setHistorySelected={setHistorySelected}
+          />
+        ) : fileBrowserOpen ? (
+          <GitFileBrowser key={view.id} request={request} fileViewer={fileViewer} />
+        ) : dependenciesOpen ? (
+          <GitDependencies key={view.id} view={view} />
+        ) : null,
         showTaskLog,
         openHistory,
         historyOpen,
         fileBrowserOpen,
-        toggleFileBrowser: () => {
-          if (fileViewer.current.busy || (fileViewer.current.dirty && !window.confirm("Discard unsaved changes?")))
+        toggleFileBrowser: (confirmed) => {
+          if (fileViewer.current.busy) return;
+          if (fileViewer.current.dirty && !confirmed) return true;
+          showPanel(fileBrowserOpen ? undefined : "files");
+        },
+        dependenciesOpen,
+        toggleDependencies: () => {
+          if (fileViewer.current.busy || fileViewer.current.dirty) {
+            setError("Save or discard the open file before checking dependencies");
             return;
-          setFileBrowserOpen(!fileBrowserOpen);
-          if (!fileBrowserOpen) setHistoryOpen(false);
+          }
+          showPanel(dependenciesOpen ? undefined : "dependencies");
         },
         files,
         branch,
@@ -367,20 +373,7 @@ const GitView = ({ model, view, path }) => {
     >
       <Wrapper ref={element} className={[model.className, "git-workspace"]}>
         <ContentTypeRender path={path} items={model.item.slice(0, 1)} />
-        {historyOpen ? (
-          <GitHistory
-            request={request}
-            view={view}
-            error={error}
-            history={history}
-            historySelected={historySelected}
-            setHistorySelected={setHistorySelected}
-          />
-        ) : fileBrowserOpen ? (
-          <GitFileBrowser key={view.id} request={request} fileViewer={fileViewer} />
-        ) : (
-          <ContentTypeRender path={path} items={model.item.slice(1)} />
-        )}
+        <ContentTypeRender path={path} items={model.item.slice(1)} />
       </Wrapper>
     </GitContext.Provider>
   );

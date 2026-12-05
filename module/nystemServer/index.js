@@ -1,4 +1,5 @@
 import { exec, execFile, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -6,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { findAppleProject, installAppleApps } from "./appleApps.js";
 import { summarizeStagedDiff } from "./commitDiff.js";
+import { checkDependencies } from "./dependencies.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -306,6 +308,288 @@ const start = async (app) => {
       operations.delete(id);
       await publishTask(id, `Build could not start: ${error.message}\n`, false, "Build");
     }
+    return query;
+  });
+
+  const dependencyPlans = new Map();
+  const dependencyQuestion = (projectPath, rangeUpdates, listed) => {
+    const schema = JSON.stringify({
+      type: "object",
+      properties: {
+        packages: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              name: { type: "string" },
+              consequences: { type: "string" },
+              changes: { type: "string" },
+              summary: { type: "string" },
+              problems: { type: "boolean" },
+              codeChanges: { type: "boolean" },
+              removable: { type: "boolean" },
+              recommendation: { type: "string", enum: ["update", "remove", "replace", "keep"] },
+            },
+            required: [
+              "name",
+              "consequences",
+              "changes",
+              "summary",
+              "problems",
+              "codeChanges",
+              "removable",
+              "recommendation",
+            ],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["packages"],
+      additionalProperties: false,
+    });
+    const line = ({ label, name, current, version, owners }) =>
+      `- ${name} ${current || "(not installed)"}${version ? ` → ${version}` : ""} (${label.toLowerCase()}), declared in ${owners
+        .map(({ path, range }) => `${path} (${range})`)
+        .join(", ")}`;
+    const prompt = `Analyze the npm packages below in the project in the current directory.${rangeUpdates.length ? `\n\nWhat it takes to update these beyond their declared ranges:\n${rangeUpdates.map(line).join("\n")}` : ""}${listed.length ? `\n\nThese stay within their ranges; analyze only whether they can be removed:\n${listed.map(line).join("\n")}` : ""}\n\nFor each package, find every place the project imports or calls it, and look up the breaking changes between the two versions in its changelog or release notes; for a package analyzed only for removal, consequences and changes describe what removing it takes. Return one entry per package, in English:\n- name: the package name as listed above.\n- consequences: the breaking consequences for this project: removed or renamed APIs it uses, ESM-only packages, Node version requirements, changed defaults or behavior. Say so when nothing the project uses breaks.\n- changes: what has to change, file by file with line references and the replacement code, and whether the package can be removed: what it is used for, and how Node built-ins or packages the project already uses would do the same.\n- summary: summarize consequences and changes in at most four short lines, under 400 characters in all: what breaks and what has to change, or that nothing does.\n- problems: decide this after writing consequences and changes; true when the update breaks something this project uses or any other problem exists, false when it can be applied as is.\n- codeChanges: decide this after writing consequences and changes; true when they name anything in this project that has to change, including code, configuration, CSS or other packages, false when nothing has to change.\n- removable: true when nothing uses the package, or when Node built-ins or packages the project already uses can do what it is used for without a new dependency.\n- recommendation: update, remove, replace or keep.\n\nThe root package.json and web/package.json are generated from the package.json and package.web.json files in core/ and module/, so ranges change there. Do not change any files.`;
+    return {
+      schema,
+      prompt,
+      key: createHash("sha256")
+        .update(JSON.stringify([projectPath, schema, prompt]))
+        .digest("hex"),
+    };
+  };
+  const analyzeDependencies = (id, plan) => {
+    operations.set(id, true);
+    const action = "Dependency analysis";
+    const publish = (output, running = true) => publishTask(id, output, running, action);
+    const { schema, prompt } = plan;
+    const options = { cwd: plan.projectPath, timeout: 30 * 60 * 1000, maxBuffer: 16 * 1024 * 1024 };
+    (async () => {
+      await publishTask(id, "", true, action, true);
+      await publish(
+        `Asking Claude to analyze ${[...plan.rangeUpdates, ...plan.listed].map(({ name }) => name).join(", ")}…\n`,
+      );
+      try {
+        const tools = "Read,Grep,Glob,WebFetch,WebSearch";
+        const claude = spawn(
+          await getClaudePath(),
+          [
+            "-p",
+            "--tools",
+            tools,
+            "--allowedTools",
+            tools,
+            "--no-session-persistence",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--setting-sources",
+            "",
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--json-schema",
+            schema,
+          ],
+          { cwd: plan.projectPath, timeout: options.timeout },
+        );
+        claude.stdin.end(prompt);
+        const { is_error, result, structured_output } = await new Promise((resolve, reject) => {
+          let buffer = "";
+          let stderr = "";
+          let final;
+          claude.stdout.on("data", (data) => {
+            const lines = `${buffer}${data}`.split("\n");
+            buffer = lines.pop();
+            for (const event of lines.filter(Boolean).map((line) => JSON.parse(line))) {
+              if (event.type === "result") final = event;
+              if (event.type === "assistant")
+                for (const { type, name, input } of event.message.content)
+                  if (type === "tool_use" && name !== "StructuredOutput")
+                    publish(
+                      `${name} ${(input.file_path || input.pattern || input.url || input.query || "").replace(`${plan.projectPath}/`, "")}\n`,
+                    );
+            }
+          });
+          claude.stderr.on("data", (data) => {
+            stderr = `${stderr}${data}`.slice(-4000);
+          });
+          claude.on("error", reject);
+          claude.on("close", (code) =>
+            final ? resolve(final) : reject(Object.assign(new Error(`Claude exited with ${code}`), { stderr })),
+          );
+        });
+        if (is_error || !structured_output?.packages) throw new Error(result || "Claude returned no analysis");
+        return structured_output.packages;
+      } catch (error) {
+        console.error("nystemServer: Claude dependency analysis failed", error);
+        await publish(
+          `Claude failed: ${error.stderr?.trim().split("\n").pop() || error.message}\nAsking Codex to analyze instead…\n`,
+        );
+      }
+      const directory = await mkdtemp(join(tmpdir(), "nystem-dependencies-"));
+      try {
+        const result = join(directory, "result.json");
+        await writeFile(join(directory, "schema.json"), schema);
+        await runFile(
+          getCodexPath(),
+          [
+            "exec",
+            "--ignore-user-config",
+            "--ephemeral",
+            "--sandbox",
+            "read-only",
+            "--skip-git-repo-check",
+            "-c",
+            'forced_login_method="chatgpt"',
+            "-c",
+            'model_provider="openai"',
+            "--output-schema",
+            join(directory, "schema.json"),
+            "--output-last-message",
+            result,
+            "-",
+          ],
+          options,
+          prompt,
+        );
+        return JSON.parse(await readFile(result, "utf8")).packages;
+      } finally {
+        await rm(directory, { recursive: true, force: true });
+      }
+    })()
+      .then(
+        async (packages) => {
+          await app.database.server.save({
+            data: { _id: id, dependencyAnalysisKey: plan.key, dependencyAnalysis: packages },
+            fields: true,
+            role,
+          });
+          app.connection.broadcast({ type: `serverDependencyAnalysis${id}`, packages });
+          return packages
+            .map(
+              ({ name, problems, codeChanges, recommendation, summary }) =>
+                `\n## ${name}: ${problems ? "problems found" : "no problems found"}, ${codeChanges ? "code changes needed" : "no code changes needed"}, ${recommendation}\n\n${summary}\n`,
+            )
+            .join("");
+        },
+        (error) => {
+          console.error("nystemServer: Codex dependency analysis failed", error);
+          return `Codex failed: ${error.stderr?.trim().split("\n").pop() || error.message}\n`;
+        },
+      )
+      .then((output) => {
+        operations.delete(id);
+        return publish(output, false);
+      });
+  };
+
+  app.connection.on("serverDependencies", async (query) => {
+    await app.session.add(query);
+    if (query.session?.role !== role || !query.serverId) return query;
+    delete query.session;
+    const id = query.serverId;
+    if (query.action === "check") {
+      try {
+        const { data: server } = await app.database.server.get({ id, role });
+        if (!server) throw new Error("Server was not found");
+        const { basepath } = await app.event("serverPath", server);
+        const projectPath = dirname(await realpath(join(basepath, ".git")));
+        query.dependencies = await checkDependencies(projectPath);
+        const { steps, rangeUpdates, listed } = query.dependencies;
+        const plan = {
+          projectPath,
+          steps,
+          rangeUpdates,
+          listed,
+          ...dependencyQuestion(projectPath, rangeUpdates, listed),
+        };
+        dependencyPlans.set(id, plan);
+        if (server.dependencyAnalysisKey === plan.key) query.analysis = server.dependencyAnalysis;
+        else if ((rangeUpdates.length || listed.length) && !operations.has(id)) {
+          analyzeDependencies(id, plan);
+          query.analyzing = true;
+        }
+      } catch (error) {
+        console.error("nystemServer: Dependency check failed", error);
+        query.error = `Dependency check failed: ${error.message}`;
+      }
+      return query;
+    }
+    const plan = dependencyPlans.get(id);
+    const steps = plan?.steps.filter((step) => query.steps?.includes(step.id)) || [];
+    if (operations.has(id) || !steps.length) {
+      query.error = operations.has(id) ? "Another task is running" : "The plan has changed; check again";
+      return query;
+    }
+    dependencyPlans.delete(id);
+    operations.set(id, true);
+    const action = "Dependencies";
+    const publish = (output, running = true) => publishTask(id, output, running, action);
+    const run = (program, args, cwd) =>
+      new Promise((resolve, reject) => {
+        publish(`\n$ ${program} ${args.join(" ")} in ${cwd}\n`);
+        const command = runProgram(program, args, cwd);
+        operations.set(id, command);
+        command.on("data", ({ data }) => publish(data));
+        command.on("exit", ({ code }) => {
+          if (code === 0) resolve();
+          else reject(new Error(`${program} ${args[0]} exited with ${code ?? "a signal"}`));
+        });
+      });
+    (async () => {
+      const updates = steps.filter(({ kind }) => kind !== "major");
+      for (const dir of new Set(updates.map(({ dir }) => dir))) {
+        const selected = updates.filter((step) => step.dir === dir);
+        await run(
+          "pnpm",
+          ["update", "--no-save", ...(selected.some(({ all }) => all) ? [] : selected.map(({ name }) => name))],
+          join(plan.projectPath, dir),
+        );
+      }
+      const ranges = steps.filter(({ kind }) => kind === "major");
+      if (!ranges.length) return;
+      await publish("\n");
+      for (const { name, version, owners } of ranges)
+        for (const path of owners) {
+          const manifest = JSON.parse(await readFile(join(plan.projectPath, path), "utf8"));
+          manifest[manifest.dependencies?.[name] ? "dependencies" : "devDependencies"][name] = `^${version}`;
+          await writeFile(join(plan.projectPath, path), `${JSON.stringify(manifest, null, 2)}\n`);
+          await publish(`${path}: ${name} → ^${version}\n`);
+        }
+      await run(
+        process.execPath,
+        [
+          "--input-type=module",
+          "-e",
+          'const app = (await import("./core/core/init.js")).default; await (await import("./core/core/package.js")).default(app);',
+        ],
+        plan.projectPath,
+      );
+      for (const { dir, name, version } of ranges) {
+        const { dependencies, devDependencies } = JSON.parse(
+          await readFile(join(plan.projectPath, dir, "package.json"), "utf8"),
+        );
+        if ({ ...devDependencies, ...dependencies }[name] !== `^${version}`)
+          throw new Error(
+            `${join(dir, "package.json")} did not get ${name} ^${version} when it was regenerated; update the project's core/core/package.js so core and module manifests win over the generated file`,
+          );
+      }
+      for (const dir of new Set(ranges.map(({ dir }) => dir)))
+        await run("pnpm", ["install"], join(plan.projectPath, dir));
+    })()
+      .then(
+        () => "\nDependency update done.\n",
+        (error) => {
+          console.error("nystemServer: Dependency update failed", error);
+          return `\nDependency update failed: ${error.message}\n`;
+        },
+      )
+      .then((output) => {
+        operations.delete(id);
+        return publish(output, false);
+      });
     return query;
   });
 

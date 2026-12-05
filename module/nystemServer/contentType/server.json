@@ -8,7 +8,30 @@
     { "id": "path", "text": "Path", "type": "text", "length": "100" },
     { "type": "int", "id": "port", "text": "Port" },
     { "id": "showinoverview", "text": "In overview", "type": "boolean", "mandatory": false },
-    { "id": "autostart", "text": "Autostart", "type": "boolean", "mandatory": false }
+    { "id": "autostart", "text": "Autostart", "type": "boolean", "mandatory": false },
+    {
+      "id": "dependencyAnalysisKey",
+      "text": "Dependency analysis key",
+      "type": "text",
+      "length": "64",
+      "mandatory": false
+    },
+    {
+      "id": "dependencyAnalysis",
+      "text": "Dependency analysis",
+      "type": "multigroup",
+      "mandatory": false,
+      "item": [
+        { "id": "name", "text": "Name", "type": "text", "mandatory": false },
+        { "id": "consequences", "text": "Consequences", "type": "textarea", "mandatory": false },
+        { "id": "changes", "text": "Changes", "type": "textarea", "mandatory": false },
+        { "id": "summary", "text": "Summary", "type": "textarea", "mandatory": false },
+        { "id": "problems", "text": "Problems", "type": "boolean", "mandatory": false },
+        { "id": "codeChanges", "text": "Code changes", "type": "boolean", "mandatory": false },
+        { "id": "removable", "text": "Removable", "type": "boolean", "mandatory": false },
+        { "id": "recommendation", "text": "Recommendation", "type": "text", "mandatory": false }
+      ]
+    }
   ],
   "machinename": "server",
   "storage": "data",
@@ -658,102 +681,88 @@
         {
           "category": "view",
           "type": "style",
-          "className": ["server-overview-layout"],
+          "format": "pinnedServers",
           "item": [
             {
               "category": "view",
-              "type": "style",
-              "format": "pinnedServers",
+              "type": "viewList",
               "item": [
                 {
                   "category": "view",
-                  "type": "viewList",
+                  "type": "style",
                   "item": [
                     {
                       "category": "view",
-                      "type": "style",
-                      "item": [
+                      "type": "bootstrap",
+                      "format": "panel",
+                      "header": [
                         {
                           "category": "view",
-                          "type": "bootstrap",
-                          "format": "panel",
-                          "header": [
+                          "type": "style",
+                          "item": [
                             {
                               "category": "view",
-                              "type": "style",
+                              "type": "bootstrap",
+                              "format": "panelToggle",
                               "item": [
-                                {
-                                  "category": "view",
-                                  "type": "bootstrap",
-                                  "format": "panelToggle",
-                                  "item": [
-                                    {
-                                      "category": "view",
-                                      "type": "viewInView",
-                                      "contentType": "serverStatus",
-                                      "view": "projectIcon",
-                                      "format": "empty",
-                                      "viewId": "{_id}"
-                                    },
-                                    {
-                                      "category": "contentTypeField",
-                                      "type": "text",
-                                      "id": "name",
-                                      "renderAs": "div",
-                                      "className": [""]
-                                    }
-                                  ],
-                                  "icon": true,
-                                  "className": ["flex", "items-center", "content-center", "py-1", "", "flex-grow"]
-                                },
                                 {
                                   "category": "view",
                                   "type": "viewInView",
                                   "contentType": "serverStatus",
-                                  "view": "control",
-                                  "className": [""],
+                                  "view": "projectIcon",
                                   "format": "empty",
                                   "viewId": "{_id}"
+                                },
+                                {
+                                  "category": "contentTypeField",
+                                  "type": "text",
+                                  "id": "name",
+                                  "renderAs": "div",
+                                  "className": [""]
                                 }
                               ],
-                              "format": "onOverHandle",
-                              "className": ["flex", "items-center"]
-                            }
-                          ],
-                          "item": [
+                              "icon": true,
+                              "className": ["flex", "items-center", "content-center", "py-1", "", "flex-grow"]
+                            },
                             {
                               "category": "view",
                               "type": "viewInView",
                               "contentType": "serverStatus",
-                              "view": "status",
-                              "viewId": "{_id}",
-                              "format": "empty"
+                              "view": "control",
+                              "className": [""],
+                              "format": "empty",
+                              "viewId": "{_id}"
                             }
                           ],
-                          "className": ["server-overview-row"],
-                          "typeClass": "defaultWithoutPadding"
+                          "format": "onOverHandle",
+                          "className": ["flex", "items-center"]
                         }
                       ],
-                      "className": [""],
-                      "format": "gitPanel"
+                      "item": [
+                        {
+                          "category": "view",
+                          "type": "viewInView",
+                          "contentType": "serverStatus",
+                          "view": "status",
+                          "viewId": "{_id}",
+                          "format": "empty"
+                        }
+                      ],
+                      "className": ["server-overview-row"],
+                      "typeClass": "defaultWithoutPadding"
                     }
                   ],
-                  "renderFormat": "div",
-                  "headerFields": [],
-                  "className": ["px-3", "pb-3", "max-w-[var(--server-overview-width,42rem)]", "server-overview-list"]
+                  "className": [
+                    "[&:has(.git-link.active)_.server-overview-row>.pointer]:bg-slate-700/70",
+                    "[&:has(.git-link.active)_.server-overview-row]:border-slate-600"
+                  ]
                 }
-              ]
-            },
-            {
-              "category": "view",
-              "type": "style",
-              "format": "gitPanel",
-              "className": ["server-overview-box"],
-              "item": []
+              ],
+              "renderFormat": "div",
+              "headerFields": [],
+              "className": ["px-3", "pb-3", "max-w-[var(--server-overview-width,42rem)]", "server-overview-list"]
             }
-          ],
-          "format": "gitPanel",
-          "layout": true
+          ]
         }
       ]
     },
@@ -922,65 +931,72 @@
       "format": "view",
       "item": [
         {
-          "type": "git",
-          "className": ["flex", "flex-col", "bg-gray-900", "text-gray-300", "h-[calc(100vh-64px)]", "min-h-96"],
+          "type": "style",
+          "format": "gitPanel",
+          "className": ["server-overview-layout"],
           "item": [
             {
               "type": "git",
-              "format": "toolbar",
+              "className": ["flex", "flex-col", "bg-gray-900", "text-gray-300", "h-[calc(100vh-64px)]", "min-h-96"],
               "item": [
                 {
-                  "type": "style",
-                  "className": ["flex", "items-center"],
+                  "type": "git",
+                  "format": "toolbar",
                   "item": [
+                    {
+                      "type": "style",
+                      "className": ["flex", "items-center"],
+                      "item": [
+                        {
+                          "category": "view",
+                          "type": "viewInView",
+                          "contentType": "serverStatus",
+                          "view": "projectIcon",
+                          "format": "empty",
+                          "viewId": "{_id}"
+                        },
+                        {
+                          "category": "contentTypeField",
+                          "type": "text",
+                          "id": "name",
+                          "format": "view",
+                          "renderAs": "span",
+                          "className": ["text-xl", "font-bold", "text-white"]
+                        }
+                      ]
+                    }
+                  ],
+                  "className": [
+                    "flex",
+                    "flex-wrap",
+                    "items-center",
+                    "gap-3",
+                    "border-b",
+                    "border-gray-700",
+                    "px-3",
+                    "py-2"
+                  ],
+                  "actions": [
                     {
                       "category": "view",
                       "type": "viewInView",
                       "contentType": "serverStatus",
-                      "view": "projectIcon",
-                      "format": "empty",
-                      "viewId": "{_id}"
-                    },
-                    {
-                      "category": "contentTypeField",
-                      "type": "text",
-                      "id": "name",
-                      "format": "view",
-                      "renderAs": "span",
-                      "className": ["text-xl", "font-bold", "text-white"]
+                      "view": "taskControls",
+                      "viewId": "{_id}",
+                      "format": "empty"
                     }
                   ]
-                }
-              ],
-              "className": [
-                "flex",
-                "flex-wrap",
-                "items-center",
-                "gap-3",
-                "border-b",
-                "border-gray-700",
-                "px-3",
-                "py-2"
-              ],
-              "actions": [
+                },
                 {
                   "category": "view",
                   "type": "viewInView",
                   "contentType": "serverStatus",
-                  "view": "taskControls",
+                  "view": "tasks",
                   "viewId": "{_id}",
-                  "format": "empty"
+                  "format": "empty",
+                  "className": ["flex", "flex-col", "flex-1", "min-h-0"]
                 }
               ]
-            },
-            {
-              "category": "view",
-              "type": "viewInView",
-              "contentType": "serverStatus",
-              "view": "tasks",
-              "viewId": "{_id}",
-              "format": "empty",
-              "className": ["flex", "flex-col", "flex-1", "min-h-0"]
             }
           ]
         }

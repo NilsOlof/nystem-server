@@ -15,10 +15,25 @@ const GitToolbar = ({ model, path }) => {
     historyOpen,
     fileBrowserOpen,
     toggleFileBrowser,
+    dependenciesOpen,
+    toggleDependencies,
     locked,
     removeLock,
   } = useContext(GitContext);
   const [loading, setLoading] = useState(false);
+  const [confirming, setConfirming] = useState(null);
+  const confirmable = (name, action, icon) => ({
+    className: ["inline-flex", "h-8", "items-center", "justify-center", confirming === name ? "px-2" : "w-8"],
+    onClick: () => setConfirming(action(confirming === name) ? name : null),
+    onMouseLeave: () => setConfirming(null),
+    onBlur: () => setConfirming(null),
+    children:
+      confirming === name ? (
+        "Are you sure?"
+      ) : (
+        <Icon title={false} aria-hidden="true" icon={icon} className={["h-4", "w-4"]} />
+      ),
+  });
   useEffect(() => {
     if (!busy) {
       setLoading(false);
@@ -51,28 +66,34 @@ const GitToolbar = ({ model, path }) => {
       </div>
       <Button
         size="xs"
-        className={["inline-flex", "h-8", "w-8", "items-center", "justify-center"]}
         title="Git history"
-        aria-label="Git history"
+        aria-label={confirming === "history" ? "Discard unsaved changes and open Git history" : "Git history"}
         aria-pressed={historyOpen}
-        type={historyOpen ? "primary" : "default"}
+        type={confirming === "history" ? "danger" : historyOpen ? "primary" : "default"}
         disabled={!historyOpen && Boolean(edit)}
         aria-disabled={!historyOpen && (busy || Boolean(edit))}
-        onClick={openHistory}
-      >
-        <Icon title={false} aria-hidden="true" icon="code-branch" className={["h-4", "w-4"]} />
-      </Button>
+        {...confirmable("history", openHistory, "code-branch")}
+      />
       <Button
         size="xs"
-        type={fileBrowserOpen ? "primary" : "default"}
+        type={confirming === "files" ? "danger" : fileBrowserOpen ? "primary" : "default"}
         title="Project files"
-        aria-label="Project files"
+        aria-label={confirming === "files" ? "Discard unsaved changes and toggle project files" : "Project files"}
         aria-pressed={fileBrowserOpen}
         disabled={Boolean(edit)}
+        {...confirmable("files", toggleFileBrowser, "folder")}
+      />
+      <Button
+        size="xs"
+        type={dependenciesOpen ? "primary" : "default"}
+        title="Dependency checks"
+        aria-label="Dependency checks"
+        aria-pressed={dependenciesOpen}
+        disabled={Boolean(edit)}
         className={["inline-flex", "h-8", "w-8", "items-center", "justify-center"]}
-        onClick={toggleFileBrowser}
+        onClick={toggleDependencies}
       >
-        <Icon title={false} aria-hidden="true" icon="folder" className={["h-4", "w-4"]} />
+        <Icon title={false} aria-hidden="true" icon="cubes" className={["h-4", "w-4"]} />
       </Button>
       {locked && (
         <Button

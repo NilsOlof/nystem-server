@@ -128,20 +128,19 @@ body::-webkit-scrollbar-track {
   margin-bottom: 0.25rem;
 }
 
-.server-overview-box,
 .server-overview-divider {
   display: none;
+}
+
+@media (max-width: 1439px) {
+  main:has(.git-workspace) .server-overview-list {
+    display: none;
+  }
 }
 
 @media (min-width: 1440px) {
   main.h-full-minus:has(.server-overview-layout) {
     overflow: hidden;
-  }
-
-  .server-overview-layout {
-    display: grid;
-    grid-template-columns: var(--server-overview-width, 42rem) minmax(0, 1fr);
-    align-items: start;
   }
 
   .server-overview-list {
@@ -150,20 +149,13 @@ body::-webkit-scrollbar-track {
     overflow-y: auto;
   }
 
-  .server-overview-box {
-    display: block;
+  .server-overview-layout .git-workspace {
     position: fixed;
     top: 0;
     right: 0;
     bottom: 0;
     left: var(--server-overview-width, 42rem);
     z-index: 10;
-    margin: 0;
-    background: #111827;
-    overflow: hidden;
-  }
-
-  .server-overview-box .git-workspace {
     height: 100vh;
   }
 

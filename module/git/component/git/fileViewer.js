@@ -37,6 +37,15 @@ const GitFileViewer = ({ file, request, close, changed, setViewerBusy, setDirty 
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
+  const [confirming, setConfirming] = useState(null);
+  const confirmed = (name, needed) => {
+    if (!needed || confirming === name) {
+      setConfirming(null);
+      return true;
+    }
+    setConfirming(name);
+  };
+  const resetConfirm = { onMouseLeave: () => setConfirming(null), onBlur: () => setConfirming(null) };
   const dirty = Boolean(saved && value !== saved.value);
 
   useEffect(() => {
@@ -106,13 +115,14 @@ const GitFileViewer = ({ file, request, close, changed, setViewerBusy, setDirty 
         </Button>
         <Button
           size="xs"
+          type={confirming === "refresh" ? "danger" : "default"}
           disabled={busy}
+          {...resetConfirm}
           onClick={() => {
-            if (!saved || value === saved.value || window.confirm("Discard unsaved changes and reload the file?"))
-              run("previewFile");
+            if (confirmed("refresh", saved && value !== saved.value)) run("previewFile");
           }}
         >
-          Refresh
+          {confirming === "refresh" ? "Are you sure?" : "Refresh"}
         </Button>
         <Button size="xs" disabled={busy || !saved} onClick={() => run("formatBrowserFile")}>
           Pretty print
@@ -121,23 +131,32 @@ const GitFileViewer = ({ file, request, close, changed, setViewerBusy, setDirty 
           size="xs"
           type="danger"
           disabled={busy || !saved}
+          {...resetConfirm}
           onClick={() => {
-            if (window.confirm(`Permanently delete ${file}?`)) run("deleteBrowserFile");
+            if (confirmed("delete", true)) run("deleteBrowserFile");
           }}
         >
-          Delete
+          {confirming === "delete" ? "Are you sure?" : "Delete"}
         </Button>
         <Button
           size="xs"
           className="ml-auto"
-          aria-label="Close file editor"
+          type={confirming === "close" ? "danger" : "default"}
+          aria-label={
+            confirming === "close" ? "Discard unsaved changes and close the file editor" : "Close file editor"
+          }
           title="Close file editor"
           disabled={busy}
+          {...resetConfirm}
           onClick={() => {
-            if (!saved || value === saved.value || window.confirm("Discard unsaved changes?")) close();
+            if (confirmed("close", saved && value !== saved.value)) close();
           }}
         >
-          <Icon icon="xmark" title={false} aria-hidden="true" className="size-4" />
+          {confirming === "close" ? (
+            "Are you sure?"
+          ) : (
+            <Icon icon="xmark" title={false} aria-hidden="true" className="size-4" />
+          )}
         </Button>
       </div>
       {error && (

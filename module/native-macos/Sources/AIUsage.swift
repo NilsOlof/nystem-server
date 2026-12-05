@@ -6,6 +6,10 @@ struct AIUsage {
     let secondary: UsageWindow?
     let rateLimitResetCredits: RateLimitResetCredits?
 
+    struct ClaudeLoggedOut: LocalizedError {
+        var errorDescription: String? { "Claude Code is logged out." }
+    }
+
     struct RateLimitResetCredits {
         let expirations: [Date?]
 
@@ -123,6 +127,7 @@ struct AIUsage {
             let transcript = String(decoding: data, as: UTF8.self)
                 .replacingOccurrences(of: #"\u001B\[[0-?]*[ -/]*[@-~]|\u001B\][^\u0007]*\u0007"#,
                     with: "", options: .regularExpression)
+            if transcript.contains("API Usage Billing") { throw ClaudeLoggedOut() }
             if transcript.contains("Yes, I trust this folder") {
                 throw messageError("Open Claude Code in the Nystem server folder and approve the folder first.")
             }
@@ -137,6 +142,14 @@ struct AIUsage {
             }
         }
         throw messageError("Claude Code did not return subscription usage. Check /usage in Claude Code.")
+    }
+
+    static func claudeLogin() throws {
+        let process = try command("claude", ["auth", "login"])
+        process.standardInput = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else { throw messageError("Claude Code login did not finish.") }
     }
 
     private static func claudeWindow(_ lines: [String], heading: String, minutes: Int) -> UsageWindow? {

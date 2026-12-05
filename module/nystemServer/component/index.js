@@ -12,7 +12,7 @@ const Index = () => (
       <Inserter match="/devtools.html" source="/server/devtools" />
       <Wrapper renderAs="main" className="h-full-minus mt-9 overflow-y-scroll">
         <Inserter match="/popup.html" source="/server/extension" />
-        <Inserter match="/" source="/server/overview" />
+        <Inserter match={["/", "/server/git/*"]} source="/server/overview" />
         <Inserter match="/menu" source="/settings/menu" />
         <Wrapper className="px-3">
           <Inserter match="/server/*" />

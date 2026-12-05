@@ -13,7 +13,7 @@ const TextareaDeployLog = ({ model, view, path, value = "" }) => {
   const [running, setRunning] = useState(Boolean(view.value.taskRunning));
   const [action, setAction] = useState(view.value.taskAction || "");
   const output = useRef(null);
-  const { taskLog, showTaskLog } = useContext(GitContext);
+  const { taskLog, showTaskLog, panel } = useContext(GitContext);
   const showLog = taskLog.open;
   const log = logs[taskLog.action] || "";
 
@@ -43,11 +43,13 @@ const TextareaDeployLog = ({ model, view, path, value = "" }) => {
     if (output.current) output.current.scrollTop = output.current.scrollHeight;
   }, [log, showLog]);
 
-  if (model.stageArea && !showLog) return <ContentTypeRender path={path} items={model.item} />;
+  const stage = panel || <ContentTypeRender path={path} items={model.item} />;
+
+  if (model.stageArea && !showLog) return <>{stage}</>;
 
   return (
     <>
-      {model.stageArea && <ContentTypeRender path={path} items={model.item} />}
+      {model.stageArea && stage}
       <div
         className={
           model.controlsOnly
@@ -109,11 +111,8 @@ const TextareaDeployLog = ({ model, view, path, value = "" }) => {
                   disabled={running && action !== task.action}
                   className={`inline-flex items-center justify-center h-8 rounded text-white ${task.deployIcon ? "gap-1 px-2" : "w-8"} ${running && action === task.action ? "bg-red-600 hover:bg-red-500" : showLog && taskLog.action === task.action ? "bg-blue-600 hover:bg-blue-500" : "bg-gray-600 hover:bg-gray-500"}`}
                   onClick={() => {
-                    if (showLog && taskLog.action === task.action) showTaskLog(false, task.action);
-                    else {
-                      showTaskLog(true, task.action);
-                      if (!running) app.connection.emit({ type: task.type, serverId: view.id });
-                    }
+                    showTaskLog(true, task.action);
+                    if (!running) app.connection.emit({ type: task.type, serverId: view.id });
                   }}
                 >
                   <Icon title={false} aria-hidden="true" icon={task.icon} className={["h-4", "w-4"]} />

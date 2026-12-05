@@ -58,6 +58,7 @@ const GitFileBrowser = ({ request, fileViewer }) => {
   const [file, setFile] = useState("");
   const [viewerBusy, setViewerBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [confirming, setConfirming] = useState("");
   useEffect(() => {
     fileViewer.current = { dirty, busy: viewerBusy };
     return () => {
@@ -155,13 +156,14 @@ const GitFileBrowser = ({ request, fileViewer }) => {
                           type="button"
                           disabled={!directory && !regularFile}
                           className="flex w-full items-center gap-2 py-1 text-left disabled:text-gray-400"
+                          onMouseLeave={() => setConfirming("")}
+                          onBlur={() => setConfirming("")}
                           onClick={() => {
                             if (directory) navigate(entry);
-                            else if (
-                              file !== entry &&
-                              !viewerBusy &&
-                              (!dirty || window.confirm("Discard unsaved changes?"))
-                            ) {
+                            else if (file === entry || viewerBusy) return;
+                            else if (dirty && confirming !== entry) setConfirming(entry);
+                            else {
+                              setConfirming("");
                               setDirty(false);
                               setFile(entry);
                             }
@@ -180,6 +182,9 @@ const GitFileBrowser = ({ request, fileViewer }) => {
                             className={["size-4", "shrink-0", directory && "text-sky-400"]}
                           />
                           {name}
+                          {confirming === entry && (
+                            <span className="ml-2 rounded bg-red-600 px-2 text-white">Are you sure?</span>
+                          )}
                         </button>
                       </td>
                       <td className="whitespace-nowrap px-3 text-right tabular-nums text-gray-400">

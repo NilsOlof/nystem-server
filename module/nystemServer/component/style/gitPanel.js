@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
-import { Wrapper, ContentTypeView, ContentTypeRender } from "nystem-components";
-import app from "nystem";
+import { useState } from "react";
+import { Wrapper, ContentTypeRender } from "nystem-components";
 
 let overviewWidth = 672;
 
-const GitPanelLayout = ({ model, path }) => {
+const StyleGitPanel = ({ model, path }) => {
   const [width, setWidth] = useState(overviewWidth);
 
   const resize = (value) => {
@@ -39,38 +38,6 @@ const GitPanelLayout = ({ model, path }) => {
           resize(overviewWidth + (event.key === "ArrowLeft" ? -16 : 16));
         }}
       />
-    </Wrapper>
-  );
-};
-
-const StyleGitPanel = ({ model, view, path }) => {
-  const [serverId, setServerId] = useState(null);
-
-  useEffect(() => {
-    const openGit = ({ serverId }) => setServerId(serverId);
-    app.on("serverOverviewOpenGit", openGit);
-    return () => app.off("serverOverviewOpenGit", openGit);
-  }, []);
-
-  if (model.layout) return <GitPanelLayout model={model} path={path} />;
-
-  if (model.item?.length)
-    return (
-      <Wrapper
-        renderAs="div"
-        className={[
-          model.className,
-          serverId === view.id &&
-            "[&_.server-overview-row>.pointer]:bg-slate-700/70 [&_.server-overview-row]:border-slate-600",
-        ]}
-      >
-        <ContentTypeRender path={path} items={model.item} />
-      </Wrapper>
-    );
-
-  return (
-    <Wrapper className={model.className}>
-      {serverId && <ContentTypeView key={serverId} contentType="server" format="git" id={serverId} noForm />}
     </Wrapper>
   );
 };

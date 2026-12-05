@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useState } from "react";
 import { Button, Wrapper } from "nystem-components";
 import CodeMirror from "@uiw/react-codemirror";
 import "codemirror/mode/javascript/javascript";
@@ -14,6 +14,7 @@ import "codemirror/theme/monokai.css";
 import app from "nystem";
 import { GitContext } from "../../client/context";
 const GitDiff = ({ model, view }) => {
+  const [confirming, setConfirming] = useState(null);
   const { selected, preview, whole, setWhole, busy, edit, setEdit, editFile, act, readOnly } = useContext(GitContext);
   const canHunk = !readOnly && selected && !selected.conflict && selected.code !== "?" && !selected.original;
   const action = selected?.side === "staged" ? "unstage" : "stage";
@@ -70,9 +71,16 @@ const GitDiff = ({ model, view }) => {
             type="danger"
             disabled={selected.conflict}
             aria-disabled={busy || !preview || selected.conflict}
-            onClick={() => !busy && preview && act("discard", [selected])}
+            onMouseLeave={() => setConfirming(null)}
+            onBlur={() => setConfirming(null)}
+            onClick={() => {
+              if (busy || !preview) return;
+              if (confirming !== "file") return setConfirming("file");
+              setConfirming(null);
+              act("discard", [selected]);
+            }}
           >
-            {selected.code === "?" ? "Delete file" : "Discard file"}
+            {confirming === "file" ? "Are you sure?" : selected.code === "?" ? "Delete file" : "Discard file"}
           </Button>
         )}
       </div>
@@ -156,10 +164,17 @@ const GitDiff = ({ model, view }) => {
                         {selected.side === "unstaged" && (
                           <Button
                             size="xs"
+                            type={confirming === compactIndex ? "danger" : "default"}
                             aria-disabled={busy}
-                            onClick={() => act("discard", [selected], compactIndex)}
+                            onMouseLeave={() => setConfirming(null)}
+                            onBlur={() => setConfirming(null)}
+                            onClick={() => {
+                              if (confirming !== compactIndex) return setConfirming(compactIndex);
+                              setConfirming(null);
+                              act("discard", [selected], compactIndex);
+                            }}
                           >
-                            Discard hunk
+                            {confirming === compactIndex ? "Are you sure?" : "Discard hunk"}
                           </Button>
                         )}
                       </div>

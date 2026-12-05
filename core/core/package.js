@@ -4,14 +4,15 @@ export default (app) => {
   function generate(filename, destination, packages) {
     if (!fs.existsSync(destination)) return;
 
-    packages = packages || [];
-
-    app.filePaths
-      .filter((path) => {
-        const pathpart = path.split("/");
-        return pathpart.length === 3 && pathpart[2] === filename;
-      })
-      .forEach((path) => packages.push(app.readFile(`${app.__dirname}/${path}`)));
+    packages = [
+      ...app.filePaths
+        .filter((path) => {
+          const pathpart = path.split("/");
+          return pathpart.length === 3 && pathpart[2] === filename;
+        })
+        .map((path) => app.readFile(`${app.__dirname}/${path}`)),
+      ...(packages || []),
+    ];
 
     return Promise.all(packages).then((packages) => {
       const packagejson = packages

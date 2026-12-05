@@ -1,10 +1,9 @@
-import { Agent, createServer } from "node:http";
+import { Agent, createServer, request } from "node:http";
 
 const getHost = (host = "") => host.toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
 
 export default async (ev) => {
   const { routerPort = 80 } = await ev.event("settings");
-  const httpProxy = (await import("http-proxy")).default;
   const routes = new Map();
   const retries = new WeakMap();
 
@@ -12,14 +11,83 @@ export default async (ev) => {
     const route = routes.get(host);
     if (!route) return;
     route.agent.destroy();
-    route.proxy.close();
     routes.delete(host);
+  };
+
+  const upstream = (req, { ip, port, agent }, proto) => {
+    const headers = { ...req.headers };
+    for (const [key, value] of Object.entries({
+      for: req.socket.remoteAddress,
+      port: req.headers.host?.match(/:(\d+)$/)?.[1] || "80",
+      proto,
+    }))
+      headers[`x-forwarded-${key}`] = [req.headers[`x-forwarded-${key}`], value].filter(Boolean).join(",");
+    headers["x-forwarded-host"] ||= req.headers.host;
+    return request({ host: ip, port, agent, method: req.method, path: req.url, headers });
+  };
+  const statusHead = (status, { rawHeaders }) =>
+    `${status}\r\n${rawHeaders.map((value, index) => (index % 2 ? `${value}\r\n` : `${value}: `)).join("")}\r\n`;
+
+  const web = (req, res, route) => {
+    const proxyReq = upstream(req, route, "http");
+    proxyReq.setTimeout(30000, () =>
+      proxyReq.destroy(Object.assign(new Error("Upstream timed out"), { code: "ETIMEDOUT" })),
+    );
+    const abort = () => {
+      if (!res.writableFinished) proxyReq.destroy();
+    };
+    res.once("close", abort);
+    proxyReq.once("close", () => res.off("close", abort));
+    proxyReq.on("error", (error) => {
+      if (!res.destroyed) route.error(error, req, res);
+    });
+    proxyReq.on("response", (proxyRes) => {
+      const abort = () => {
+        if (!proxyRes.complete) proxyRes.destroy();
+      };
+      res.once("close", abort);
+      proxyRes.once("close", () => res.off("close", abort));
+      proxyRes.once("error", (error) => route.error(error, req, res));
+      proxyRes.once("aborted", () => res.destroy());
+      res.writeHead(proxyRes.statusCode, proxyRes.statusMessage, proxyRes.rawHeaders);
+      proxyRes.pipe(res);
+    });
+    req.pipe(proxyReq);
+  };
+
+  const ws = (req, socket, head, route) => {
+    const proxyReq = upstream(req, route, "ws");
+    socket.setTimeout(0);
+    socket.setNoDelay(true);
+    if (head.length) socket.unshift(head);
+    const abort = () => proxyReq.destroy();
+    socket.once("close", abort);
+    proxyReq.once("close", () => socket.off("close", abort));
+    proxyReq.setTimeout(30000, () => proxyReq.destroy(new Error("WebSocket upstream timed out")));
+    proxyReq.on("error", (error) => route.error(error, req, socket));
+    proxyReq.on("response", (proxyRes) => {
+      socket.write(
+        statusHead(`HTTP/${proxyRes.httpVersion} ${proxyRes.statusCode} ${proxyRes.statusMessage}`, proxyRes),
+      );
+      proxyRes.pipe(socket);
+    });
+    proxyReq.once("upgrade", (proxyRes, proxySocket, proxyHead) => {
+      proxyReq.setTimeout(0);
+      socket.off("close", abort);
+      socket.once("close", () => proxySocket.destroy());
+      proxySocket.once("close", () => socket.destroy());
+      proxySocket.on("error", (error) => route.error(error, req, socket));
+      if (proxyHead.length) proxySocket.unshift(proxyHead);
+      socket.write(statusHead("HTTP/1.1 101 Switching Protocols", proxyRes));
+      proxySocket.pipe(socket).pipe(proxySocket);
+    });
+    proxyReq.end();
   };
 
   const forward = (req, res) => {
     const host = getHost(req.headers.host);
     const route = routes.get(host);
-    if (route) route.proxy.web(req, res);
+    if (route) web(req, res, route);
     else {
       res.statusCode = host ? 404 : 400;
       res.end(host ? "Missing host " + host : "Missing Host header.");
@@ -30,10 +98,10 @@ export default async (ev) => {
   proxyServer.on("upgrade", (req, socket, head) => {
     const route = routes.get(getHost(req.headers.host));
     socket.on("error", (error) => {
-      if (route) route.proxy.emit("error", error, req, socket);
+      if (route) route.error(error, req, socket);
       else socket.destroy();
     });
-    if (route) route.proxy.ws(req, socket, head);
+    if (route) ws(req, socket, head, route);
     else socket.end("HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
   });
 
@@ -52,13 +120,6 @@ export default async (ev) => {
       remove(getHost(host));
 
       const agent = new Agent({ keepAlive: true, maxSockets: 64, maxFreeSockets: 8 });
-      const proxy = httpProxy.createProxyServer({
-        target: { host: ip, port },
-        agent,
-        ws: true,
-        xfwd: true,
-        proxyTimeout: 30000,
-      });
       const proxyError = (error, req, res) => {
         console.error(`${host} -> ${port} Down`);
 
@@ -83,9 +144,12 @@ export default async (ev) => {
           }
           if (Date.now() - retry.started < 30000) {
             clearTimeout(retry.timer);
-            retry.timer = setTimeout(() => {
-              if (!res.destroyed && !res.writableEnded) forward(req, res);
-            }, Math.min(5000, retry.attempt++ * 1000 || 300));
+            retry.timer = setTimeout(
+              () => {
+                if (!res.destroyed && !res.writableEnded) forward(req, res);
+              },
+              Math.min(5000, retry.attempt++ * 1000 || 300),
+            );
             return;
           }
         }
@@ -105,36 +169,7 @@ export default async (ev) => {
           } else res.end("Upstream unavailable.");
         }
       };
-      proxy.on("error", proxyError);
-      proxy.on("proxyReq", (proxyReq, req, res) => {
-        const abort = () => {
-          if (!res.writableFinished) proxyReq.destroy();
-        };
-        res.once("close", abort);
-        proxyReq.once("close", () => res.off("close", abort));
-      });
-      proxy.on("proxyRes", (proxyRes, req, res) => {
-        const abort = () => {
-          if (!proxyRes.complete) proxyRes.destroy();
-        };
-        res.once("close", abort);
-        proxyRes.once("close", () => res.off("close", abort));
-        proxyRes.once("error", (error) => proxyError(error, req, res));
-        proxyRes.once("aborted", () => res.destroy());
-      });
-      proxy.on("proxyReqWs", (proxyReq, req, socket) => {
-        const abort = () => proxyReq.destroy();
-        socket.once("close", abort);
-        proxyReq.setTimeout(30000, () => proxyReq.destroy(new Error("WebSocket upstream timed out")));
-        proxyReq.once("upgrade", (proxyRes, proxySocket) => {
-          proxyReq.setTimeout(0);
-          socket.off("close", abort);
-          socket.once("close", () => proxySocket.destroy());
-          proxySocket.once("close", () => socket.destroy());
-        });
-        proxyReq.once("close", () => socket.off("close", abort));
-      });
-      routes.set(getHost(host), { ip, port, agent, proxy });
+      routes.set(getHost(host), { ip, port, agent, error: proxyError });
       console.log(`[router] route added ${host} -> ${ip}:${port}`);
     });
   });
