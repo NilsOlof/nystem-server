@@ -29,22 +29,23 @@ const InfiniteSlot = ({ slot, top, height, search, model, onMeasure, onRetry }) 
     }
     const element = ref.current;
     let timer;
-    // Rows render nothing during Loading's 200ms delay and a loading bar after it, and lazy components
-    // render a suspense placeholder. Only a height that outlasts that delay without these is the batch's own.
+    let delay = 16;
+    // Rows and lazy components that are still loading render a placeholder; the batch is shown once they are gone.
     // A placeholder can resolve without changing the batch height, so the check repeats until they are gone.
     // An empty or hidden batch is measured again by the observer when it gets a height.
     const measure = () => {
       if (!element.offsetHeight) return;
       if (element.querySelector(".loading, .render-suspense-loading")) {
-        timer = setTimeout(measure, 250);
+        timer = setTimeout(measure, delay);
         return;
       }
+      delay = 250;
       setReady(true);
       onMeasure(slot, element.offsetHeight);
     };
     const observer = new ResizeObserver(() => {
       clearTimeout(timer);
-      timer = setTimeout(measure, 250);
+      timer = setTimeout(measure, delay);
     });
     observer.observe(element);
     return () => {
@@ -59,12 +60,7 @@ const InfiniteSlot = ({ slot, top, height, search, model, onMeasure, onRetry }) 
       style={{ position: "absolute", top, width: "100%", minHeight: ready ? undefined : height }}
     >
       {loaded && (
-        <div
-          ref={ref}
-          data-infinite-content
-          className="transition-opacity duration-300"
-          style={{ opacity: ready ? 1 : 0 }}
-        >
+        <div ref={ref} data-infinite-content style={{ opacity: ready ? 1 : 0 }}>
           <DatabaseSearchContext.Provider value={{ search, loading: false }}>
             <ContentTypeRender path={model.path} items={model.item} />
           </DatabaseSearchContext.Provider>

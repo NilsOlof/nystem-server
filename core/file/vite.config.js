@@ -81,6 +81,20 @@ const dependencyGraph = {
   },
 };
 
+const noSuspenseThrottle = {
+  name: "nystem-no-suspense-throttle",
+  transform(code, id) {
+    if (!normalizedId(id).includes("/react-dom/cjs/react-dom-client.")) return;
+    return {
+      code: code
+        .replace("FALLBACK_THROTTLE_MS = 300", "FALLBACK_THROTTLE_MS = 0")
+        .replace("globalMostRecentFallbackTime + 300", "globalMostRecentFallbackTime + 0")
+        .replace("300 > now() - globalMostRecentFallbackTime", "0 > now() - globalMostRecentFallbackTime"),
+      map: null,
+    };
+  },
+};
+
 const cssReplacements = new Map();
 let mainCssFile;
 const mergeSmallCss = {
@@ -180,13 +194,17 @@ export default defineConfig({
   plugins: [
     componentLoads(),
     dependencyGraph,
+    noSuspenseThrottle,
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
     mergeSmallCss,
   ],
   server: { hmr: { port: vitePort }, port: vitePort, host: "127.0.0.1" },
-  optimizeDeps: { include: ["react", "react-dom", "react-dom/client"] },
+  optimizeDeps: {
+    include: ["react", "react-dom", "react-dom/client"],
+    rolldownOptions: { plugins: [noSuspenseThrottle] },
+  },
   resolve: {
     dedupe: ["@codemirror/state", "@codemirror/view", "@codemirror/language", "@lezer/common", "@lezer/highlight"],
     alias: {

@@ -1,3 +1,14 @@
+.loading {
+  background-color: rgb(128 128 128 / 0.35);
+  animation: loading-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes loading-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
 /* Spinner */
 .cssload-loader {
   position: relative;

@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { DatabaseSearchContext, Wrapper, ContentTypeRender, ContentTypeView } from "nystem-components";
+import { DatabaseSearchContext, Wrapper, ContentTypeRender, ContentTypeView, Loading } from "nystem-components";
 
 import "./table.css";
 
@@ -37,7 +37,7 @@ const ViewListView = ({ model, view }) => {
   if (value.length === 0 && emptyFields && emptyFields.length > 0)
     return (
       <Wrapper className={className}>
-        <ContentTypeRender items={emptyFields} />
+        {search.data === undefined ? <Loading /> : <ContentTypeRender items={emptyFields} />}
       </Wrapper>
     );
 
