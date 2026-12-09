@@ -712,10 +712,11 @@ const start = async (app) => {
     let directory;
     let committed = false;
     let pushing = false;
+    let prebuild;
     try {
       const { data: server } = await app.database.server.get({ id, role });
       if (!server) throw new Error("Server was not found");
-      const { basepath } = await app.event("serverPath", server);
+      const { basepath, runbasepath } = await app.event("serverPath", server);
       const sourcePath = dirname(await realpath(join(basepath, ".git")));
       const options = { cwd: sourcePath, maxBuffer: 2 * 1024 * 1024 };
       const { stdout: root } = await runFile("git", ["rev-parse", "--show-toplevel"], options);
@@ -733,6 +734,20 @@ const start = async (app) => {
       const diff = await summarizeStagedDiff(sourcePath);
 
       await publish(`Commit checkout: ${sourcePath}\nStaged on ${branch.trim()}: ${files.join(", ")}`, true);
+      if (
+        deployAfterCommit &&
+        JSON.parse(await readFile(`${runbasepath}/package.json`, "utf8")).scripts?.["deploy:build"]
+      ) {
+        await publish(`$ npm run deploy:build in ${runbasepath}`, true);
+        prebuild = new Promise((resolve) => {
+          const build = runProgram("npm", ["run", "deploy:build"], runbasepath);
+          build.on("data", ({ data }) => publishTask(id, data, true, action));
+          build.on("exit", ({ code }) => {
+            if (code !== 0) console.error("nystemServer: Prebuild exited", code);
+            resolve(publish(`[Prebuild exited: ${code}]`, true));
+          });
+        });
+      }
       await publish("Asking Codex to write the commit message...", true);
 
       const env = Object.fromEntries(
@@ -848,8 +863,10 @@ const start = async (app) => {
       if (push.stdout.trim()) await publish(push.stdout.trimEnd(), true);
       if (push.stderr.trim()) await publish(push.stderr.trimEnd(), true);
       await publish("Push complete", deployAfterCommit);
+      await prebuild;
       return true;
     } catch (error) {
+      await prebuild;
       console.error("nystemServer: Commit task failed", error);
       if (error.stdout?.trim()) await publish(error.stdout.trimEnd(), true);
       if (error.stderr?.trim()) await publish(error.stderr.trimEnd(), true);

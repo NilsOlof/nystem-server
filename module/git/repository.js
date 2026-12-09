@@ -99,7 +99,7 @@ export const unlock = async (cwd) => {
   await rm(stale);
 };
 export const history = async (cwd) =>
-  (await git(cwd, ["log", "--all", "--topo-order", "--max-count=200", "--format=%H%x00%P%x00%D%x00%s%x00%an%x00%at"]))
+  (await git(cwd, ["log", "--all", "--date-order", "--max-count=200", "--format=%H%x00%P%x00%D%x00%s%x00%an%x00%at"]))
     .trimEnd()
     .split("\n")
     .filter(Boolean)

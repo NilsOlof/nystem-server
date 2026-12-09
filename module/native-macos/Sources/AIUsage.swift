@@ -131,7 +131,7 @@ struct AIUsage {
             if transcript.contains("Yes, I trust this folder") {
                 throw messageError("Open Claude Code in the Nystem server folder and approve the folder first.")
             }
-            if transcript.contains("What's contributing to your limits usage?") {
+            if transcript.contains("What's contributing to your") {
                 let lines = transcript.components(separatedBy: .newlines)
                 let primary = claudeWindow(lines, heading: "Current session", minutes: 300)
                 let secondary = claudeWindow(lines, heading: "Current week (all models)", minutes: 10_080)
