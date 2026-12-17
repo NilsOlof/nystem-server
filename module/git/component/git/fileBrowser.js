@@ -147,7 +147,7 @@ const GitFileBrowser = ({ request, fileViewer }) => {
                 </tr>
               </thead>
               <tbody>
-                {items.map(({ name, directory, file: regularFile, size, modified }) => {
+                {items.map(({ name, directory, link, file: regularFile, size, modified }) => {
                   const entry = path ? `${path}/${name}` : name;
                   return (
                     <tr key={name} className={file === entry ? "bg-blue-900" : "even:bg-gray-800/60 hover:bg-gray-700"}>
@@ -175,12 +175,19 @@ const GitFileBrowser = ({ request, fileViewer }) => {
                             icon="chevron-right"
                             className={["size-3", "shrink-0", !directory && "invisible"]}
                           />
-                          <Icon
-                            title={false}
-                            aria-hidden="true"
-                            icon={directory ? "folder" : "file"}
-                            className={["size-4", "shrink-0", directory && "text-sky-400"]}
-                          />
+                          <span className="relative shrink-0">
+                            <Icon
+                              title={false}
+                              aria-hidden="true"
+                              icon={directory ? "folder" : "file"}
+                              className={["size-4", directory && "text-sky-400"]}
+                            />
+                            {link && (
+                              <span className="absolute -bottom-0.5 -left-0.5 rounded-sm bg-white p-px text-black">
+                                <Icon title="Link" icon="share" className="size-1.5 -rotate-45" />
+                              </span>
+                            )}
+                          </span>
                           {name}
                           {confirming === entry && (
                             <span className="ml-2 rounded bg-red-600 px-2 text-white">Are you sure?</span>

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import app from "./init.js";
 
 const stTime = performance.now();
-await app.require("./package");
+if (app.settings.debug) await app.require("./package");
 await app.require("./exit");
 
 app.uuid = () => randomUUID().replace(/-/g, "");

@@ -14,14 +14,7 @@ cp Resources/AppIcon.json "$composer/icon.json"
 mkdir -p "$app/Contents/"{MacOS,Resources}
 node -e '
 const sharp = require("sharp");
-const { writeFileSync } = require("node:fs");
 const [logo, directory, resources, composer] = process.argv.slice(1);
-const iconsByName = require("../../core/style/allicons.json");
-writeFileSync(resources + "/file-icons.js", "window.fileIcons = " + JSON.stringify(Object.fromEntries(
-  ["arrow-down", "arrow-up", "brands-apple", "brands-google", "brands-microsoft", "building", "calculator", "chevron-right",
-   "cloud", "eject", "file", "folder", "gear", "hard-drive", "house", "images", "sliders", "thumbtack", "trash"]
-    .map((name) => [name, iconsByName[name].split("|")]),
-)) + ";");
 const icons = [16, 32, 128, 256, 512].flatMap((size) =>
   [1, 2].map((scale) =>
     sharp(logo, { density: 288 })

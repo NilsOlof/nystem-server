@@ -1,16 +1,5 @@
 import React, { useContext, useState } from "react";
-import { Button, Wrapper } from "nystem-components";
-import CodeMirror from "@uiw/react-codemirror";
-import "codemirror/mode/javascript/javascript";
-import "codemirror/mode/jsx/jsx";
-import "codemirror/mode/css/css";
-import "codemirror/mode/htmlmixed/htmlmixed";
-import "codemirror/mode/markdown/markdown";
-import "codemirror/mode/yaml/yaml";
-import "codemirror/mode/shell/shell";
-import "codemirror/mode/python/python";
-import "codemirror/mode/sql/sql";
-import "codemirror/theme/monokai.css";
+import { Button, CodeEditor, Wrapper } from "nystem-components";
 import app from "nystem";
 import { GitContext } from "../../client/context";
 const GitDiff = ({ model, view }) => {
@@ -85,51 +74,17 @@ const GitDiff = ({ model, view }) => {
         )}
       </div>
       {edit ? (
-        <div
-          key="editor"
-          className="min-h-0 flex-1 overflow-hidden [&_.CodeMirror]:font-mono [&_.CodeMirror]:text-xs [&_.CodeMirror]:leading-5"
-        >
-          <CodeMirror
+        <div key="editor" className="min-h-0 flex-1">
+          <CodeEditor
             value={edit.value}
-            lazyLoadMode={false}
-            options={{
-              theme: "monokai",
-              mode:
-                {
-                  js: "text/jsx",
-                  jsx: "text/jsx",
-                  mjs: "text/javascript",
-                  cjs: "text/javascript",
-                  ts: "application/typescript",
-                  tsx: "text/typescript-jsx",
-                  json: "application/json",
-                  css: "text/css",
-                  html: "text/html",
-                  xml: "application/xml",
-                  svg: "application/xml",
-                  md: "text/x-markdown",
-                  yaml: "text/x-yaml",
-                  yml: "text/x-yaml",
-                  sh: "text/x-sh",
-                  py: "text/x-python",
-                  sql: "text/x-sql",
-                }[edit.path.split(".").pop().toLowerCase()] || "text/plain",
-              lineNumbers: true,
-              tabSize: 2,
-              readOnly: busy,
-              autofocus: true,
-              screenReaderLabel: `Edit ${edit.path}`,
-            }}
-            onChange={(editor) => {
-              const value = editor.getValue();
+            path={edit.path}
+            readOnly={busy}
+            autoFocus
+            ariaLabel={`Edit ${edit.path}`}
+            onChange={(value) => {
               if (value !== edit.value) setEdit({ ...edit, value });
             }}
-            onKeyDown={(editor, event) => {
-              if ((event.ctrlKey || event.metaKey) && event.key === "s") {
-                event.preventDefault();
-                editFile("save");
-              }
-            }}
+            onSave={() => editFile("save")}
           />
         </div>
       ) : (

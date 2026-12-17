@@ -1,5 +1,5 @@
-import { lstat, readdir, realpath } from "node:fs/promises";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { lstat, readdir, realpath, stat } from "node:fs/promises";
+import { join } from "node:path";
 import { editFile } from "./repository.js";
 
 export const browseFiles = async (app, cwd, { action, path, value, token }) => {
@@ -7,11 +7,7 @@ export const browseFiles = async (app, cwd, { action, path, value, token }) => {
   if (parts.some((part) => !part || part === "." || part === ".." || /[\\:\0]/.test(part)))
     throw new Error("Choose a path inside the project");
 
-  const root = await realpath(cwd);
-  const target = await realpath(join(root, ...parts));
-  const resolved = relative(root, target);
-  if (isAbsolute(resolved) || resolved === ".." || resolved.startsWith(`..${sep}`))
-    throw new Error("Choose a path inside the project");
+  const target = await realpath(join(cwd, ...parts));
 
   if (action === "folderSize") {
     if (!(await lstat(target)).isDirectory()) throw new Error("Select a folder");
@@ -32,17 +28,16 @@ export const browseFiles = async (app, cwd, { action, path, value, token }) => {
   }
 
   if (action !== "browseFiles") {
-    if (resolved.split(sep).includes(".git")) throw new Error("Git metadata is unavailable in the editor");
-    if (!(await lstat(join(root, ...parts))).isFile()) throw new Error("Select a regular file");
+    if (!(await lstat(join(cwd, ...parts))).isFile()) throw new Error("Select a regular file");
     const editAction = {
       previewFile: "read",
       saveBrowserFile: "save",
       formatBrowserFile: "format",
       deleteBrowserFile: "delete",
     }[action];
-    const file = { path: resolved };
-    const edit = await editFile(app, root, file, { action: editAction, value, token });
-    return { edit: editAction === "save" ? await editFile(app, root, file, { action: "read" }) : edit };
+    const file = { path };
+    const edit = await editFile(app, cwd, file, { action: editAction, value, token });
+    return { edit: editAction === "save" ? await editFile(app, cwd, file, { action: "read" }) : edit };
   }
 
   const entries = await readdir(target);
@@ -52,12 +47,16 @@ export const browseFiles = async (app, cwd, { action, path, value, token }) => {
         if (error.code !== "ENOENT") throw error;
       });
       if (!info) return null;
-      return { name, directory: info.isDirectory(), file: info.isFile(), size: info.size, modified: info.mtimeMs };
+      const link = info.isSymbolicLink();
+      return {
+        name,
+        directory: (link ? await stat(join(target, name)).catch(() => info) : info).isDirectory(),
+        link,
+        file: info.isFile(),
+        size: info.size,
+        modified: info.mtimeMs,
+      };
     }),
   );
-  return {
-    items: items
-      .filter(Boolean)
-      .sort((a, b) => Number(b.directory) - Number(a.directory) || a.name.localeCompare(b.name)),
-  };
+  return { items: items.filter(Boolean).sort((a, b) => a.name.localeCompare(b.name)) };
 };

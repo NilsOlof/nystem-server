@@ -148,6 +148,8 @@ const mergeSmallCss = {
   },
 };
 
+const isVendor = (id) => normalizedId(id).includes("/node_modules/") && !/\/@shikijs\/(langs|themes)\//.test(id);
+
 const groups = [
   { name: "settings", test: (id) => normalizedId(id).endsWith("/web/src/settings.json"), priority: 50 },
   {
@@ -171,17 +173,12 @@ const groups = [
       const scope = !callers.length ? "rest" : callers.length === 1 ? callers[0] : "shared";
       return `vendor-${packageName(id)}-${scope}`;
     },
-    test: (id) => normalizedId(id).includes("/node_modules/"),
+    test: isVendor,
     priority: 45,
     minSize: 30 * 1024,
     includeDependenciesRecursively: false,
   },
-  {
-    name: "vendor-small-shared",
-    test: (id) => normalizedId(id).includes("/node_modules/"),
-    priority: 44,
-    includeDependenciesRecursively: false,
-  },
+  { name: "vendor-small-shared", test: isVendor, priority: 44, includeDependenciesRecursively: false },
   {
     name: "rest",
     test: (id) => normalizedId(id).includes("/component/"),

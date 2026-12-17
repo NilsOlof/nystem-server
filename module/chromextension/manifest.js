@@ -5,6 +5,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default async (app, extensionPath = `${app.__dirname}/files/extension`) => {
   const { fs } = app;
+  const { name, domain, secure, site = `http${secure ? "s" : ""}://${domain}` } = app.settings.client;
   const manifestPath = `${extensionPath}/manifest.json`;
 
   const getPart = (path) => fs.readFile(`${__dirname}/manifest/${path}.json`, "utf-8");
@@ -29,7 +30,9 @@ export default async (app, extensionPath = `${app.__dirname}/files/extension`) =
   await fs.writeFile(
     manifestPath,
     JSON.stringify(parts.reduce(mergeKey, {}), null, "  ")
-      .replaceAll("{name}", app.settings.client.name)
-      .replaceAll("{domain}", app.settings.client.domain),
+      .replaceAll("{name}", name)
+      .replaceAll("{domain}", domain)
+      .replaceAll("{site}", site),
   );
+  await fs.copyFile(`${__dirname}/siteLogin.js`, `${extensionPath}/siteLogin.js`);
 };

@@ -99,20 +99,46 @@ const getContentTypes = () => {
 
 const delay = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
 
+const builtTreeFile = `${dirname}/web/.builtTree`;
+
+const buildWeb = async () => {
+  await fs.remove(builtTreeFile);
+  await fs.outputFile(`${dirname}/web/src/contenttype.json`, JSON.stringify(getContentTypes()));
+  const { default: prepareWeb } = await import("./prepareWeb.js");
+  await prepareWeb(app);
+  await runCommand("pnpm run build", "/web");
+};
+
+const prebuild = async () => {
+  await app.require("./package");
+  const index = `${dirname}/tmp/deploy-index`;
+  await fs.copy(`${gitFolder}.git/index`, index);
+  await runGitCommand("add -A", { GIT_INDEX_FILE: index });
+  const tree = (await runGitCommand("write-tree", { GIT_INDEX_FILE: index })).trim();
+  await fs.remove(index);
+  await buildWeb();
+  await fs.outputFile(builtTreeFile, tree);
+  console.log(`Prebuild done for tree ${tree}`);
+};
+
 const deploy = async () => {
   let switchedToBuild = false;
   try {
     getContentTypes();
+
+    await app.require("./package");
+    if ((await runGitCommand("status --porcelain -- :/package.json")).trim()) {
+      console.log("package.json was out of date, committing the rebuilt one");
+      await runGitCommand('commit -m "Update package.json" -- :/package.json');
+    }
 
     const msg = await runGitCommand("status", gitFolder.replace(/\//g, "\\"));
     if (msg.indexOf("clean") === -1) {
       throw new Error(`Repo not clean: ${msg}`);
     }
 
-    await delay(2000);
     await runGitCommand(`checkout ${buildBranch}`);
     switchedToBuild = true;
-    await delay(2000);
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         await runGitCommand(`merge ${devBranch}`);
@@ -123,14 +149,15 @@ const deploy = async () => {
         await delay(2000);
       }
     }
-    const contentTypes = getContentTypes();
-    await fs.outputFile(`${dirname}/web/src/contenttype.json`, JSON.stringify(contentTypes));
-    const { default: prepareWeb } = await import("./prepareWeb.js");
-    await prepareWeb(app);
-    console.log("Merge done, building");
-
-    // await runCommand("pnpm run build:css:prod", "/web");
-    await runCommand("pnpm run build", "/web");
+    if (
+      fs.existsSync(builtTreeFile) &&
+      (await fs.readFile(builtTreeFile, "utf8")) === (await runGitCommand(`rev-parse ${devBranch}^{tree}`)).trim()
+    )
+      console.log("Merge done, using prebuilt web build");
+    else {
+      console.log("Merge done, building");
+      await buildWeb();
+    }
     for (const path of app.pathFinder(dirname)) {
       const parts = path.split("/");
       if (parts.length !== 3 || parts[0] !== "module" || parts[2] !== "deploy.js") continue;
@@ -138,7 +165,6 @@ const deploy = async () => {
       await deployModule(app);
     }
     await app.event("deploy");
-    await delay(500);
     console.log("Build done, copying");
 
     const items = await fs.readdir(`${folderAsUnix}/web/dist`);
@@ -153,7 +179,6 @@ const deploy = async () => {
     );
 
     console.log("Copy done, adding to git");
-    await delay(500);
     await runGitCommand("add .");
 
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -171,15 +196,14 @@ const deploy = async () => {
       }
     }
 
-    if (process.platform === "win32") await runGitCommand("push", { GIT_SSH: "C:\\Program Files\\PuTTY\\plink.exe" });
-    else await runGitCommand("push");
-
-    await runGitCommand("status");
-    await delay(5000);
+    await runGitCommand(
+      `push origin ${buildBranch} ${devBranch}`,
+      process.platform === "win32" && { GIT_SSH: "C:\\Program Files\\PuTTY\\plink.exe" },
+    );
     await runGitCommand(`checkout ${devBranch}`);
     switchedToBuild = false;
     // await runCommand("pnpm run build:css", "/web");
-    console.log("Deploy done");
+    console.log(`Deploy done, pushed ${buildBranch} and ${devBranch}`);
   } catch (e) {
     console.error("Deployment failed", e);
     process.exitCode = 1;
@@ -196,5 +220,6 @@ const deploy = async () => {
   }
 };
 
-deploy();
+if (process.argv[2] === "build") prebuild();
+else deploy();
 // set GIT_SSH=C:\Program Files\PuTTY\plink.exe

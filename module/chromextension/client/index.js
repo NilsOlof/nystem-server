@@ -31,6 +31,18 @@ export default (app) => {
     });
   }
 
+  if (hasWindow && !inExtension)
+    app.on("init", () => {
+      app.connection.on("login", -20, ({ user, error }) => {
+        if (user && !error) document.dispatchEvent(new CustomEvent("siteLogin", { detail: JSON.stringify(user) }));
+      });
+    });
+
+  if (inExtension && !background)
+    chromeApi.storage.onChanged.addListener(({ session }, area) => {
+      if (area === "local" && session?.newValue && !app.session.user) window.location.reload();
+    });
+
   if (background) {
     app.on("logout", () => app.event("extensionIcon", { text: "" }));
     app.on("start", () => {

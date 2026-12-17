@@ -1,6 +1,7 @@
 import AppKit
 import Darwin
 import Foundation
+import PDFKit
 import Photos
 import QuickLookThumbnailing
 import Security
@@ -26,19 +27,29 @@ func mountedFileVolumes() -> [[String: Any]] {
 
 func directoryEntries(_ path: String, hidden: Bool) throws -> [[String: Any]] {
     let directory = try itemURL(path)
-    let entries = try FileManager.default.contentsOfDirectory(at: directory.resolvingSymlinksInPath(),
-        includingPropertiesForKeys: Array(fileKeys), options: hidden ? [] : .skipsHiddenFiles)
-    return entries.map { url in
+    func contents(_ directory: URL) throws -> [URL] {
+        try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(fileKeys),
+            options: hidden ? [] : .skipsHiddenFiles)
+    }
+    var entries = try contents(directory.resolvingSymlinksInPath()).map { (url: $0, path: directory.appendingPathComponent($0.lastPathComponent).path) }
+    if ["/Applications", "/Applications/Utilities"].contains(directory.path) {
+        var names = Set(entries.map(\.url.lastPathComponent))
+        for system in ["/System", "/System/Cryptexes/App/System"] {
+            for url in (try? contents(URL(fileURLWithPath: system + directory.path))) ?? [] where names.insert(url.lastPathComponent).inserted {
+                entries.append((url, url.path))
+            }
+        }
+    }
+    return entries.map { url, path in
         let info = try? url.resourceValues(forKeys: fileKeys)
         let target = info?.isSymbolicLink == true ? (try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey, .contentTypeKey])) : nil
         let type = target?.contentType ?? info?.contentType
         return [
-            "path": directory.appendingPathComponent(url.lastPathComponent).path, "name": url.lastPathComponent,
+            "path": path, "name": url.lastPathComponent,
             "directory": target?.isDirectory ?? info?.isDirectory ?? false,
             "image": type?.conforms(to: .image) ?? false, "video": type?.conforms(to: .movie) ?? false,
             "size": info?.fileSize ?? 0,
-            "modified": info?.contentModificationDate?.timeIntervalSince1970 ?? 0,
-            "date": info?.contentModificationDate?.formatted(date: .abbreviated, time: .shortened) ?? ""
+            "modified": info?.contentModificationDate?.timeIntervalSince1970 ?? 0
         ]
     }
 }
@@ -124,6 +135,10 @@ func localFileAction(_ command: String, _ body: [String: Any]) throws -> Any {
 }
 
 func systemOutput(_ executable: String, _ arguments: [String]) throws -> String {
+    String(decoding: try systemData(executable, arguments), as: UTF8.self)
+}
+
+func systemData(_ executable: String, _ arguments: [String]) throws -> Data {
     let process = Process()
     let pipe = Pipe()
     process.executableURL = URL(fileURLWithPath: executable)
@@ -134,7 +149,7 @@ func systemOutput(_ executable: String, _ arguments: [String]) throws -> String 
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
     guard process.terminationStatus == 0 else { throw messageError("System information is unavailable for this process.") }
-    return String(decoding: data, as: UTF8.self)
+    return data
 }
 
 func processes() throws -> [[String: Any]] {
@@ -255,19 +270,78 @@ func thumbnail(_ path: String, size: CGFloat) async throws -> String {
     let file = try itemURL(path)
     let request = QLThumbnailGenerator.Request(fileAt: file, size: CGSize(width: size, height: size), scale: 1, representationTypes: .all)
     let result = try await QLThumbnailGenerator.shared.generateBestRepresentation(for: request)
-    guard let jpeg = NSBitmapImageRep(cgImage: result.cgImage).representation(using: .jpeg, properties: [.compressionFactor: 0.8]) else {
+    let model = result.type == .icon && file.pathExtension.lowercased() == "3mf" ? modelThumbnail(file, size: size) : nil
+    if result.type == .icon && model == nil {
+        guard let png = NSBitmapImageRep(cgImage: result.cgImage).representation(using: .png, properties: [:]) else {
+            throw messageError("A preview is unavailable.")
+        }
+        return "data:image/png;base64," + png.base64EncodedString()
+    }
+    guard let jpeg = NSBitmapImageRep(cgImage: model ?? result.cgImage).representation(using: .jpeg, properties: [.compressionFactor: 0.8]) else {
         throw messageError("A preview is unavailable.")
     }
     return "data:image/jpeg;base64," + jpeg.base64EncodedString()
 }
 
-func fetchPhotoLibrary() async throws -> PHFetchResult<PHAsset> {
+func pdfPage(_ path: String, index: Int, size: CGFloat) async throws -> [String: Any] {
+    guard let document = PDFDocument(url: try itemURL(path)), let page = document.page(at: index),
+          let tiff = page.thumbnail(of: CGSize(width: size, height: size), for: .cropBox).tiffRepresentation,
+          let jpeg = NSBitmapImageRep(data: tiff)?.representation(using: .jpeg, properties: [.compressionFactor: 0.85]) else {
+        throw messageError("A preview is unavailable.")
+    }
+    return ["source": "data:image/jpeg;base64," + jpeg.base64EncodedString(), "pages": document.pageCount]
+}
+
+func fetchPhotoLibrary(search: String) async throws -> PHFetchResult<PHAsset> {
     let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
     guard status == .authorized || status == .limited else { throw messageError("Allow Nystem to access Photos in System Settings.") }
     let options = PHFetchOptions()
-    options.sortDescriptors = [NSSortDescriptor(key: "modificationDate", ascending: true),
-        NSSortDescriptor(key: "creationDate", ascending: true)]
-    return PHAsset.fetchAssets(with: options)
+    options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
+    let assets = PHAsset.fetchAssets(with: options)
+    let words = search.lowercased().split(separator: " ").map(String.init)
+    if words.isEmpty { return assets }
+    let matches = photoMatcher(words)
+    var found: [PHAsset] = []
+    assets.enumerateObjects { asset, _, _ in
+        if matches(asset) { found.append(asset) }
+    }
+    return PHAsset.fetchAssets(in: PHAssetCollection.transientAssetCollection(with: found, title: nil), options: options)
+}
+
+func photoMatcher(_ words: [String]) -> (PHAsset) -> Bool {
+    var albums: [String: Set<String>] = [:]
+    PHAssetCollection.fetchAssetCollections(with: .album, subtype: .any, options: nil).enumerateObjects { album, _, _ in
+        let matching = words.filter { album.localizedTitle?.localizedStandardContains($0) == true }
+        if matching.isEmpty { return }
+        PHAsset.fetchAssets(in: album, options: nil).enumerateObjects { asset, _, _ in
+            matching.forEach { albums[$0, default: []].insert(asset.localIdentifier) }
+        }
+    }
+    let monthNames = [Locale.current, Locale(identifier: "en_US")].map { locale in
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        return formatter.standaloneMonthSymbols.map { $0.lowercased() }
+    }
+    let subtypes: [(PHAssetMediaSubtype, String)] = [(.photoScreenshot, "screenshots"), (.photoLive, "live"),
+        (.photoPanorama, "panoramas"), (.photoDepthEffect, "portraits"), (.photoHDR, "hdr"),
+        (.videoTimelapse, "timelapse"), (.videoHighFrameRate, "slow-motion"), (.videoScreenRecording, "screenrecordings")]
+    return { asset in
+        var names = asset.mediaType == .video ? ["videos"] : asset.mediaType == .image ? ["photos", "images"] : []
+        if asset.isFavorite { names += ["favorites", "favourites"] }
+        names += subtypes.filter { asset.mediaSubtypes.contains($0.0) }.map(\.1)
+        var date = ""
+        var day = 0
+        if let created = asset.creationDate {
+            let parts = Calendar.current.dateComponents([.year, .month, .day], from: created)
+            day = parts.day!
+            date = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, day)
+            names += monthNames.map { $0[parts.month! - 1] }
+        }
+        return words.allSatisfy { word in
+            albums[word]?.contains(asset.localIdentifier) == true
+                || (word.count < 3 ? Int(word) == day : date.hasPrefix(word) || names.contains { $0.hasPrefix(word) })
+        }
+    }
 }
 
 func libraryAssets(_ assets: PHFetchResult<PHAsset>, offset: Int) -> [String: Any] {
@@ -277,9 +351,32 @@ func libraryAssets(_ assets: PHFetchResult<PHAsset>, offset: Int) -> [String: An
         let asset = assets.object(at: index)
         return ["asset": asset.localIdentifier, "name": asset.creationDate?.formatted(date: .abbreviated, time: .shortened) ?? "Photo",
                 "video": asset.mediaType == .video, "image": asset.mediaType == .image,
+                "created": asset.creationDate?.timeIntervalSince1970 ?? 0,
                 "modified": asset.modificationDate?.timeIntervalSince1970 ?? 0]
     }
-    return ["items": items, "hasMore": start > 0]
+    return ["items": items, "total": assets.count]
+}
+
+func libraryMonths(_ assets: PHFetchResult<PHAsset>) async -> [[String: Any]] {
+    var months: [[String: Any]] = []
+    var month: DateInterval?
+    var first = 0
+    assets.enumerateObjects { asset, index, _ in
+        guard let created = asset.creationDate else { return }
+        if month == nil || created >= month!.end {
+            month = Calendar.current.dateInterval(of: .month, for: created)
+            first = index
+            months.append(["index": index, "created": created.timeIntervalSince1970, "asset": asset.localIdentifier,
+                "modified": asset.modificationDate?.timeIntervalSince1970 ?? 0, "favorite": false])
+        }
+        months[months.count - 1]["count"] = index - first + 1
+        if asset.isFavorite, months[months.count - 1]["favorite"] as? Bool == false {
+            months[months.count - 1]["asset"] = asset.localIdentifier
+            months[months.count - 1]["modified"] = asset.modificationDate?.timeIntervalSince1970 ?? 0
+            months[months.count - 1]["favorite"] = true
+        }
+    }
+    return months
 }
 
 func libraryThumbnail(_ id: String, size: CGFloat) async throws -> String {

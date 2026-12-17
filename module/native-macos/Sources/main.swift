@@ -3,28 +3,55 @@ import Foundation
 import Photos
 import WebKit
 
+private final class PhotoWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+}
+
 final class WorkspaceView: WKWebView, NSDraggingSource {
-    var dropFiles: (([String], NSPoint, Bool) -> Void)?
+    var dropFiles: (([String], [String], NSPoint, Bool) -> Void)?
+    var dragMoved: ((NSPoint?, Bool) -> Void)?
+    private var dragFolders: [String] = []
     private let dropTypes: [NSPasteboard.PasteboardType] = [.fileURL]
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     func configureDrop() { registerForDraggedTypes(dropTypes) }
 
+    private func draggedFiles(_ sender: NSDraggingInfo) -> [URL] {
+        sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+
+    private func dropPoint(_ sender: NSDraggingInfo) -> NSPoint {
+        let point = convert(sender.draggingLocation, from: nil)
+        return NSPoint(x: point.x, y: isFlipped ? point.y : bounds.height - point.y)
+    }
+
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        dragFolders = draggedFiles(sender).map(\.path).filter { path in
+            var directory: ObjCBool = false
+            return FileManager.default.fileExists(atPath: path, isDirectory: &directory) && directory.boolValue
+        }
+        return draggingUpdated(sender)
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
         if dropFiles != nil, sender.draggingPasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) {
+            dragMoved?(dropPoint(sender), !dragFolders.isEmpty)
             return (sender.draggingSource as? WorkspaceView) === self && NSEvent.modifierFlags.contains(.command) ? .move : .copy
         }
         return super.draggingEntered(sender)
     }
 
-    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { draggingEntered(sender) }
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        dragMoved?(nil, false)
+        super.draggingExited(sender)
+    }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        guard let dropFiles, let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
-              !urls.isEmpty else { return super.performDragOperation(sender) }
-        let point = convert(sender.draggingLocation, from: nil)
-        dropFiles(urls.map(\.path), NSPoint(x: point.x, y: isFlipped ? point.y : bounds.height - point.y),
+        let files = draggedFiles(sender).map(\.path)
+        guard let dropFiles, !files.isEmpty else { return super.performDragOperation(sender) }
+        dragMoved?(nil, false)
+        dropFiles(files, dragFolders, dropPoint(sender),
                   (sender.draggingSource as? WorkspaceView) === self && NSEvent.modifierFlags.contains(.command))
         return true
     }
@@ -53,13 +80,14 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     private let manager = ManagerProcess()
     private let menuBarStatus = MenuBarStatus()
     private let activityAutoRefreshPreference = "activityAutoRefresh"
+    private let thumbnailSizePreference = "thumbnailSize"
     private let fileFavoritesPreference = "fileFavorites"
-    private var embeddedAddress: URL?
     private var workspaceFrame: WKFrameInfo?
     private var photoLibrary: PHFetchResult<PHAsset>?
     private var photoLibraryEpoch: Int?
     private var managerLogOpen = false
     private var terminating = false
+    private var relaunching = false
     private var activityTimer: Timer?
     private var activitySamplePending = false
     private var showDashboardWhenReady = false
@@ -70,6 +98,7 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     private var view: WorkspaceView!
     private var directoryWatches: [String: DispatchSourceFileSystemObject] = [:]
     private var dragPaths: [String] = []
+    private var dragPoint: NSPoint?
     private var windowDragEvent: NSEvent?
     private var windowDragStart: (pointer: NSPoint, origin: NSPoint)?
     private var cutClipboard: Int?
@@ -77,8 +106,7 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     private var confirmedHome = false
     private var navigationError: String?
     private var photoPreviewOpen = false
-    private var photoOwnsFullScreen = false
-    private var fullScreenTransition = false
+    private var photoWindow: PhotoWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do { try makeManagerDirectory() }
@@ -121,7 +149,7 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
         eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
             guard let self else { return event }
             if event.type == .keyDown {
-                guard self.window.isKeyWindow, self.photoPreviewOpen, self.workspaceFrame != nil,
+                guard self.view.window?.isKeyWindow == true, self.photoPreviewOpen, self.workspaceFrame != nil,
                       event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return event }
                 switch event.charactersIgnoringModifiers?.unicodeScalars.first?.value {
                 case UInt32(NSLeftArrowFunctionKey):
@@ -135,6 +163,7 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
             }
             guard event.window === self.window else { return event }
             if event.type == .leftMouseDown {
+                self.dragPaths = []
                 self.windowDragEvent = nil
                 self.windowDragStart = nil
                 if event.modifierFlags.contains([.option, .command]) {
@@ -174,6 +203,12 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
         actions.addItem(withTitle: "Quit \(name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(app)
         app.submenu = actions
+        let file = NSMenuItem()
+        let fileMenu = NSMenu(title: "File")
+        fileMenu.addItem(withTitle: "Restart Server", action: #selector(restartAction), keyEquivalent: "").target = self
+        fileMenu.addItem(withTitle: "Restart App", action: #selector(restartAppAction), keyEquivalent: "").target = self
+        menu.addItem(file)
+        file.submenu = fileMenu
         let edit = NSMenuItem()
         let editMenu = NSMenu(title: "Edit")
         editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
@@ -224,6 +259,17 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
         manager.stop { sender.reply(toApplicationShouldTerminate: true) }
         return .terminateLater
     }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        guard relaunching else { return }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", "while kill -0 \"$0\" 2>/dev/null; do sleep 0.1; done; exec /usr/bin/open \"$1\"",
+            String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath]
+        do { try process.run() }
+        catch { NSLog("native-macos: Could not reopen the app: %@", error.localizedDescription) }
+    }
+
     private var isHome: Bool { view.url == address }
     private var dashboardURL: URL? { clientAddress(managerPath()).flatMap(URL.init(string:)) }
 
@@ -286,12 +332,20 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
         confirmedHome = view.backForwardList.forwardItem?.url == address
         view.goForward()
     }
+    @objc func restartAction() {
+        showDashboardWhenReady = true
+        manager.restartServer()
+    }
+    @objc func restartAppAction() {
+        relaunching = true
+        NSApp.terminate(nil)
+    }
     @objc func reloadAction() {
         confirmedHome = isHome
         view.reload()
     }
 
-    private func notify(_ name: String, detail: String = "") {
+    private func notify(_ name: String, detail: Any = "") {
         guard let workspaceFrame else { return }
         view.callAsyncJavaScript("window.dispatchEvent(new CustomEvent(name, { detail }))",
             arguments: ["name": name, "detail": detail],
@@ -301,13 +355,9 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { decisionHandler(.cancel); return }
         if url.scheme == address.scheme {
-            let allow: Bool
-            if action.targetFrame?.isMainFrame == true {
-                allow = url == address && (isHome || confirmedHome || action.navigationType == .backForward)
-                confirmedHome = false
-            } else {
-                allow = url == embeddedAddress && isDashboard(view.url)
-            }
+            let allow = action.targetFrame?.isMainFrame == true && url == address
+                && (isHome || confirmedHome || action.navigationType == .backForward)
+            confirmedHome = false
             decisionHandler(allow ? .allow : .cancel)
         } else if action.shouldPerformDownload {
             decisionHandler(.download)
@@ -351,11 +401,12 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
 
     private func closeWorkspace() {
         if photoPreviewOpen { setPhotoPreview(false) }
-        embeddedAddress = nil
         workspaceFrame = nil
         photoLibrary = nil
         photoLibraryEpoch = nil
         view.dropFiles = nil
+        view.dragMoved = nil
+        dragPoint = nil
         dragPaths = []
         for watch in directoryWatches.values { watch.cancel() }
         directoryWatches.removeAll()
@@ -368,69 +419,50 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
 
     private func setPhotoPreview(_ open: Bool) {
         photoPreviewOpen = open
-        if embeddedAddress != nil {
-            view.callAsyncJavaScript("window.setWorkspaceFullScreen?.(open)", arguments: ["open": open],
-                in: nil, in: .defaultClient, completionHandler: nil)
-        }
-        updatePhotoFullScreen()
-    }
-
-    private func updatePhotoFullScreen() {
-        guard !fullScreenTransition else { return }
-        let fullScreen = window.styleMask.contains(.fullScreen)
-        if photoPreviewOpen && !fullScreen {
-            photoOwnsFullScreen = true
-            fullScreenTransition = true
-            window.toggleFullScreen(nil)
-        } else if !photoPreviewOpen && fullScreen && photoOwnsFullScreen {
-            fullScreenTransition = true
-            window.toggleFullScreen(nil)
-        }
-    }
-
-    func windowWillEnterFullScreen(_ notification: Notification) { fullScreenTransition = true }
-    func windowWillExitFullScreen(_ notification: Notification) { fullScreenTransition = true }
-
-    func windowDidEnterFullScreen(_ notification: Notification) {
-        fullScreenTransition = false
-        updatePhotoFullScreen()
-    }
-
-    func windowDidExitFullScreen(_ notification: Notification) {
-        fullScreenTransition = false
-        photoOwnsFullScreen = false
-        placeWindowButtons()
-        if photoPreviewOpen {
-            setPhotoPreview(false)
-            notify("photoFullScreenEnded")
+        if open, photoWindow == nil, !window.styleMask.contains(.fullScreen), let screen = window.screen {
+            let photoWindow = PhotoWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            photoWindow.isReleasedWhenClosed = false
+            photoWindow.animationBehavior = .none
+            photoWindow.backgroundColor = .black
+            self.photoWindow = photoWindow
+            window.contentView = NSView()
+            view.frame = NSRect(x: 0, y: 0, width: screen.frame.width, height: screen.frame.height - screen.safeAreaInsets.top)
+            photoWindow.contentView?.addSubview(view)
+            NSApp.presentationOptions = [.hideDock, .hideMenuBar]
+            photoWindow.makeKeyAndOrderFront(nil)
+            photoWindow.makeFirstResponder(view)
+        } else if !open, let photoWindow {
+            self.photoWindow = nil
+            window.contentView = view
+            placeWindowButtons()
+            window.makeKeyAndOrderFront(nil)
+            window.makeFirstResponder(view)
+            photoWindow.orderOut(nil)
+            NSApp.presentationOptions = []
         }
     }
 
-    func windowDidFailToEnterFullScreen(_ window: NSWindow) {
-        fullScreenTransition = false
-        photoOwnsFullScreen = false
+    func windowWillEnterFullScreen(_ notification: Notification) {
+        guard photoPreviewOpen else { return }
+        setPhotoPreview(false)
+        notify("photoFullScreenEnded")
     }
 
-    func windowDidFailToExitFullScreen(_ window: NSWindow) { fullScreenTransition = false }
+    func windowDidExitFullScreen(_ notification: Notification) { placeWindowButtons() }
 
     private func setWorkspaceFrame(_ frame: WKFrameInfo) {
         workspaceFrame = frame
-        view.dropFiles = { [weak self] paths, point, move in
-            guard let self, let workspaceFrame = self.workspaceFrame else { return }
-            Task {
-                do {
-                    var coordinates = [Double(point.x / self.view.pageZoom), Double(point.y / self.view.pageZoom)]
-                    if !workspaceFrame.isMainFrame {
-                        let result = try await self.view.callAsyncJavaScript("window.workspaceDropPoint(x, y)",
-                            arguments: ["x": coordinates[0], "y": coordinates[1]], in: nil, contentWorld: .defaultClient)
-                        guard let point = result as? [Double], self.workspaceFrame === workspaceFrame else { return }
-                        coordinates = point
-                    }
-                    _ = try await self.view.callAsyncJavaScript("await window.dropFiles(files, x, y, move)",
-                        arguments: ["files": paths, "x": coordinates[0], "y": coordinates[1], "move": move],
-                        in: workspaceFrame, contentWorld: .page)
-                } catch { NSLog("native-macos: Could not deliver files: %@", error.localizedDescription) }
-            }
+        guard !isHome else { return }
+        view.dragMoved = { [weak self] point, folders in
+            guard let self, point != self.dragPoint else { return }
+            self.dragPoint = point
+            self.notify("workspaceDrag", detail: ["folders": folders, "x": Double(point?.x ?? -1) / self.view.pageZoom,
+                "y": Double(point?.y ?? -1) / self.view.pageZoom])
+        }
+        view.dropFiles = { [weak self] files, folders, point, move in
+            guard let self else { return }
+            self.notify("workspaceDrop", detail: ["files": files, "folders": folders, "x": Double(point.x) / self.view.pageZoom,
+                "y": Double(point.y) / self.view.pageZoom, "move": move])
         }
     }
 
@@ -447,11 +479,10 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
                     let result = Result { try processes() }
                     DispatchQueue.main.async {
                         self.activitySamplePending = false
-                        guard self.activityTimer === timer, let workspaceFrame = self.workspaceFrame else { return }
+                        guard self.activityTimer === timer else { return }
                         switch result {
                         case .success(let processes):
-                            self.view.callAsyncJavaScript("window.updateActivity(processes)", arguments: ["processes": processes],
-                                in: workspaceFrame, in: .page, completionHandler: nil)
+                            self.notify("activityChanged", detail: processes)
                         case .failure(let error):
                             NSLog("native-macos: Could not sample processes: %@", error.localizedDescription)
                         }
@@ -497,8 +528,7 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         let resources: [String: String] = ["/index.html": "text/html", "/workspace.css": "text/css",
-                                           "/workspace.js": "text/javascript", "/file-icons.js": "text/javascript",
-                                           "/logo.png": "image/png", "/openai.png": "image/png"]
+                                           "/workspace.js": "text/javascript", "/logo.png": "image/png", "/openai.png": "image/png"]
         guard let url = task.request.url, url.host == address.host, let mime = resources[url.path],
               let file = Bundle.main.resourceURL?.appendingPathComponent(url.lastPathComponent),
               let data = try? Data(contentsOf: file) else {
@@ -526,26 +556,12 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
                 replyHandler(true, nil)
                 return
             }
-            if page == "close" {
-                closeWorkspace()
-                replyHandler(true, nil)
-                return
-            }
-            guard page == "files" || page == "activity" else {
-                replyHandler(nil, "Unknown Mac tool.")
-                return
-            }
-            closeWorkspace()
-            var url = URLComponents(url: address, resolvingAgainstBaseURL: false)!
-            url.queryItems = [URLQueryItem(name: "page", value: page),
-                              URLQueryItem(name: "session", value: UUID().uuidString)]
-            embeddedAddress = url.url
-            replyHandler(embeddedAddress?.absoluteString, nil)
+            replyHandler(nil, "Unknown Mac tool.")
             return
         }
         let frame = message.frameInfo
-        let permittedURL = frame.isMainFrame ? (isHome ? address : nil) : (isDashboard(view.url) ? embeddedAddress : nil)
-        guard let permittedURL, frame.request.url == permittedURL, let body = message.body as? [String: Any],
+        guard frame.isMainFrame, isHome ? frame.request.url == address : isDashboard(frame.request.url) && isDashboard(view.url),
+              let body = message.body as? [String: Any],
               let command = body["command"] as? String else { replyHandler(nil, "Workspace access denied."); return }
         if command == "bootstrap" { setWorkspaceFrame(frame) }
         do {
@@ -562,13 +578,18 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
             let cloud = home.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs")
             var config: [String: Any] = ["name": name, "home": home.path, "projects": projects.path,
                 "address": clientAddress(managerPath()) ?? "", "volumes": mountedFileVolumes(),
-                "activityAutoRefresh": UserDefaults.standard.object(forKey: activityAutoRefreshPreference) as? Bool ?? true]
+                "activityAutoRefresh": UserDefaults.standard.object(forKey: activityAutoRefreshPreference) as? Bool ?? true,
+                "thumbnailSize": UserDefaults.standard.object(forKey: thumbnailSizePreference) as? Int ?? 128]
             config["favorites"] = UserDefaults.standard.stringArray(forKey: fileFavoritesPreference)
             if FileManager.default.fileExists(atPath: cloud.path) { config["cloud"] = cloud.path }
             reply(config, nil)
             return
+        case "close":
+            closeWorkspace()
         case "fileFavorites":
             UserDefaults.standard.set(try items.map { try itemURL($0).path }, forKey: fileFavoritesPreference)
+        case "thumbnailSize":
+            UserDefaults.standard.set(body["size"] as? Int, forKey: thumbnailSizePreference)
         case "volumes":
             reply(mountedFileVolumes(), nil)
             return
@@ -589,8 +610,7 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
             showDashboardWhenReady = false
             manager.stop()
         case "restart":
-            showDashboardWhenReady = true
-            manager.restartServer()
+            restartAction()
         case "open":
             NSWorkspace.shared.open(try itemURL(path))
         case "reveal":
@@ -639,7 +659,7 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
             Task { @MainActor in
                 do {
                     if offset == 0 {
-                        let assets = try await fetchPhotoLibrary()
+                        let assets = try await fetchPhotoLibrary(search: body["search"] as? String ?? "")
                         guard workspaceFrame === frame, photoLibraryEpoch == epoch else {
                             reply(nil, "Photos library was reopened.")
                             return
@@ -657,13 +677,26 @@ final class Workspace: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
                 }
             }
             return
+        case "libraryMonths":
+            guard let photoLibrary, photoLibraryEpoch == body["epoch"] as? Int else {
+                throw messageError("Photos library was reopened.")
+            }
+            Task { @MainActor in reply(await libraryMonths(photoLibrary), nil) }
+            return
+        case "pdfPage":
+            Task {
+                do {
+                    reply(try await pdfPage(path, index: body["page"] as? Int ?? 0, size: CGFloat(body["size"] as? Int ?? 2400)), nil)
+                } catch { reply(nil, error.localizedDescription) }
+            }
+            return
         case "thumbnail", "libraryThumbnail":
             Task {
                 do {
                     if command == "thumbnail" {
-                        reply(try await thumbnail(path, size: body["large"] as? Bool == true ? 1800 : 180), nil)
+                        reply(try await thumbnail(path, size: body["large"] as? Bool == true ? 1800 : CGFloat(body["size"] as? Int ?? 360)), nil)
                     } else {
-                        reply(try await libraryThumbnail(path, size: body["large"] as? Bool == true ? 1800 : 480), nil)
+                        reply(try await libraryThumbnail(path, size: body["large"] as? Bool == true ? 1800 : CGFloat(body["size"] as? Int ?? 360)), nil)
                     }
                 } catch { reply(nil, error.localizedDescription) }
             }

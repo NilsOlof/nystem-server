@@ -652,6 +652,42 @@
                   "className": ["ml-6", "text-sm", "font-medium", "text-gray-400", "hover:text-white", "select-none"]
                 },
                 {
+                  "type": "workspace",
+                  "format": "available",
+                  "item": [
+                    {
+                      "type": "viewLink",
+                      "format": "link",
+                      "text": "Files",
+                      "href": "/workspace/files",
+                      "className": [
+                        "ml-4",
+                        "text-sm",
+                        "font-medium",
+                        "text-gray-400",
+                        "hover:text-white",
+                        "[&.active]:text-white",
+                        "select-none"
+                      ]
+                    },
+                    {
+                      "type": "viewLink",
+                      "format": "link",
+                      "text": "Activity",
+                      "href": "/workspace/activity",
+                      "className": [
+                        "ml-4",
+                        "text-sm",
+                        "font-medium",
+                        "text-gray-400",
+                        "hover:text-white",
+                        "[&.active]:text-white",
+                        "select-none"
+                      ]
+                    }
+                  ]
+                },
+                {
                   "type": "overlay",
                   "format": "menu",
                   "header": [{ "type": "icon", "icon": "bars", "className": ["w-4", "h-4"] }],

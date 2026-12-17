@@ -2,19 +2,17 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile, link, lstat, readlink, realpath, writeFile, rename, rm, unlink } from "node:fs/promises";
-import { join, relative, resolve, sep, isAbsolute } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 
 const execute = promisify(execFile);
 export const editFile = async (app, cwd, file, query) => {
   const absolute = join(cwd, file.path);
-  const resolved = relative(await realpath(cwd), await realpath(absolute));
   if (
-    isAbsolute(resolved) ||
-    resolved === ".." ||
-    resolved.startsWith(`..${sep}`) ||
-    resolved.split(sep).includes(".git")
+    relative(await realpath(cwd), await realpath(absolute))
+      .split(sep)
+      .includes(".git")
   )
-    throw new Error("The file must be inside the repository");
+    throw new Error("Git metadata is unavailable in the editor");
   const info = await lstat(absolute);
   if (!info.isFile()) throw new Error("Only regular text files can be edited");
   if (info.size > 2 * 1024 * 1024) throw new Error("File is too large to edit");

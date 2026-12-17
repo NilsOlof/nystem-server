@@ -10,6 +10,8 @@
     "512": "icon/512.png"
   },
   "manifest_version": 3,
+  "homepage_url": "{site}/",
+  "content_scripts": [{ "js": ["siteLogin.js"], "matches": ["{site}/*"], "run_at": "document_start" }],
   "permissions": ["storage"],
   "host_permissions": ["http://{domain}/*", "https://{domain}/*"]
 }

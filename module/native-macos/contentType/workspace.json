@@ -1,0 +1,169 @@
+{
+  "name": "workspace",
+  "machinename": "workspace",
+  "storage": "memory",
+  "item": [],
+  "views": [
+    {
+      "name": "files",
+      "format": "view",
+      "item": [
+        {
+          "type": "workspace",
+          "className": [
+            "fixed",
+            "inset-x-0",
+            "top-9",
+            "bottom-0",
+            "flex",
+            "cursor-default",
+            "bg-gray-900",
+            "text-gray-200",
+            "[&_button]:cursor-default!"
+          ],
+          "item": [
+            {
+              "type": "files",
+              "item": [
+                {
+                  "type": "files",
+                  "format": "sidebar",
+                  "className": ["w-56", "shrink-0", "overflow-y-auto", "border-r", "border-gray-700", "p-2.5"]
+                },
+                {
+                  "type": "style",
+                  "className": ["flex", "min-w-0", "flex-1", "flex-col"],
+                  "item": [
+                    {
+                      "type": "files",
+                      "format": "toolbar",
+                      "className": [
+                        "flex",
+                        "flex-wrap",
+                        "items-center",
+                        "justify-between",
+                        "gap-2",
+                        "border-b",
+                        "border-gray-700",
+                        "px-4",
+                        "py-2.5"
+                      ],
+                      "item": [{ "type": "files", "format": "status", "className": ["text-sm", "text-gray-400"] }]
+                    },
+                    {
+                      "type": "workspace",
+                      "format": "error",
+                      "className": ["bg-red-950", "px-4", "py-2", "text-red-200"]
+                    },
+                    {
+                      "type": "files",
+                      "format": "list",
+                      "className": ["min-h-0", "flex-1", "cursor-default!", "overflow-auto"]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "photos",
+      "format": "view",
+      "item": [
+        {
+          "type": "workspace",
+          "className": [
+            "fixed",
+            "inset-x-0",
+            "top-9",
+            "bottom-0",
+            "flex",
+            "cursor-default",
+            "bg-gray-900",
+            "text-gray-200",
+            "[&_button]:cursor-default!"
+          ],
+          "item": [
+            {
+              "type": "files",
+              "photos": true,
+              "item": [
+                {
+                  "type": "files",
+                  "format": "sidebar",
+                  "className": ["w-56", "shrink-0", "overflow-y-auto", "border-r", "border-gray-700", "p-2.5"]
+                },
+                {
+                  "type": "style",
+                  "className": ["flex", "min-w-0", "flex-1", "flex-col"],
+                  "item": [
+                    {
+                      "type": "files",
+                      "format": "toolbar",
+                      "className": [
+                        "flex",
+                        "flex-wrap",
+                        "items-center",
+                        "justify-between",
+                        "gap-2",
+                        "border-b",
+                        "border-gray-700",
+                        "px-4",
+                        "py-2.5"
+                      ],
+                      "item": [{ "type": "files", "format": "status", "className": ["text-sm", "text-gray-400"] }]
+                    },
+                    {
+                      "type": "workspace",
+                      "format": "error",
+                      "className": ["bg-red-950", "px-4", "py-2", "text-red-200"]
+                    },
+                    {
+                      "type": "photos",
+                      "format": "library",
+                      "className": ["min-h-0", "flex-1", "cursor-default!", "overflow-auto"],
+                      "item": [
+                        {
+                          "type": "files",
+                          "format": "list",
+                          "className": ["min-h-0", "flex-1", "cursor-default!", "overflow-auto"]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "activity",
+      "format": "view",
+      "item": [
+        {
+          "type": "workspace",
+          "className": [
+            "fixed",
+            "inset-x-0",
+            "top-9",
+            "bottom-0",
+            "flex",
+            "cursor-default",
+            "flex-col",
+            "bg-gray-900",
+            "text-gray-200",
+            "[&_button]:cursor-default!"
+          ],
+          "item": [
+            { "type": "workspace", "format": "error", "className": ["bg-red-950", "px-4", "py-2", "text-red-200"] },
+            { "type": "activity", "className": ["flex", "min-h-0", "flex-1", "flex-col"] }
+          ]
+        }
+      ]
+    }
+  ]
+}

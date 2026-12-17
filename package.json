@@ -3,7 +3,8 @@
     "start": "node server.js",
     "initweb": "node core/file/initweb.js",
     "client": "node server.js",
-    "deploy": "node core/core/deploy.js"
+    "deploy": "node core/core/deploy.js",
+    "deploy:build": "node core/core/deploy.js build"
   },
   "license": "MIT",
   "dependencies": {

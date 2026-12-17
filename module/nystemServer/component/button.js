@@ -1,5 +1,5 @@
 import React from "react";
-import { Wrapper } from "nystem-components";
+import { Wrapper, Icon, Tooltip } from "nystem-components";
 
 const types = {
   primary: "bg-blue-500 hover:bg-blue-500 text-white rounded shadow-sm",
@@ -30,7 +30,7 @@ const sizes = {
   "2xl": "py-4 px-8 text-xl2",
 };
 
-const Button = ({ onClick, className = [], type, size, disabled, ...props }) => {
+const Button = ({ onClick, className = [], type, size, disabled, icon, ...props }) => {
   className = className instanceof Array ? [...className] : [className];
 
   if (!className.includes("floatlabel")) {
@@ -38,18 +38,27 @@ const Button = ({ onClick, className = [], type, size, disabled, ...props }) => 
     className.push(sizes[size] || sizes.base);
   }
 
+  if (icon) {
+    props.title ||= typeof props.children === "string" ? props.children : undefined;
+    props["aria-label"] ||= props.title;
+    props.children = <Icon title={false} aria-hidden="true" icon={icon} className="h-5 w-5" />;
+    className.push("inline-flex items-center justify-center");
+  }
+
   if (props.Component) return React.createElement(props.Component, { className, ...props });
 
-  return (
+  const button = (
     <Wrapper
       renderAs="button"
       className={className}
       {...props}
+      title={icon ? undefined : props.title}
       onClick={(e) => {
         e.preventDefault();
         onClick();
       }}
     />
   );
+  return icon && props.title ? <Tooltip text={props.title}>{button}</Tooltip> : button;
 };
 export default Button;

@@ -9,28 +9,21 @@
     />
     <title>Nystem server</title>
     <link rel="stylesheet" href="workspace.css" />
-    <script src="file-icons.js" defer></script>
     <script src="workspace.js" defer></script>
   </head>
   <body>
-    <nav id="workspace-menu" aria-label="Nystem server" hidden>
+    <nav id="workspace-menu" aria-label="Nystem server">
       <button data-dashboard="server/list">Servers</button>
-      <button data-page="projects">Server Controls</button>
-      <button data-page="files">Files</button>
-      <button data-page="activity">Activity</button>
+      <button aria-current="page">Server Controls</button>
+      <button data-dashboard="workspace/files">Files</button>
+      <button data-dashboard="workspace/activity">Activity</button>
     </nav>
-    <aside hidden>
-      <nav id="locations" aria-label="Files sidebar"></nav>
-    </aside>
     <main>
       <header>
-        <div id="heading"></div>
-        <div id="actions"></div>
+        <h1>Server controls</h1>
       </header>
       <div id="error" role="status" hidden></div>
       <div id="content"></div>
-      <footer id="status"></footer>
     </main>
-    <dialog id="preview" aria-label="Preview"></dialog>
   </body>
 </html>

@@ -1,36 +1,7 @@
 import { useEffect, useState } from "react";
-import { Button, Icon } from "nystem-components";
-import CodeMirror from "@uiw/react-codemirror";
-import "codemirror/mode/javascript/javascript";
-import "codemirror/mode/jsx/jsx";
-import "codemirror/mode/css/css";
-import "codemirror/mode/htmlmixed/htmlmixed";
-import "codemirror/mode/markdown/markdown";
-import "codemirror/mode/yaml/yaml";
-import "codemirror/mode/shell/shell";
-import "codemirror/mode/python/python";
-import "codemirror/mode/sql/sql";
-import "codemirror/theme/monokai.css";
+import { Button, CodeEditor, Icon } from "nystem-components";
 
-const modes = {
-  js: "text/jsx",
-  jsx: "text/jsx",
-  mjs: "text/javascript",
-  cjs: "text/javascript",
-  ts: "application/typescript",
-  tsx: "text/typescript-jsx",
-  json: "application/json",
-  css: "text/css",
-  html: "text/html",
-  xml: "application/xml",
-  svg: "application/xml",
-  md: "text/x-markdown",
-  yaml: "text/x-yaml",
-  yml: "text/x-yaml",
-  sh: "text/x-sh",
-  py: "text/x-python",
-  sql: "text/x-sql",
-};
+const toEditor = ({ value, token }) => ({ value: value.replace(/\r\n?/g, "\n"), token, crlf: value.includes("\r\n") });
 
 const GitFileViewer = ({ file, request, close, changed, setViewerBusy, setDirty }) => {
   const [saved, setSaved] = useState(null);
@@ -58,8 +29,9 @@ const GitFileViewer = ({ file, request, close, changed, setViewerBusy, setDirty 
     request({ action: "previewFile", path: file })
       .then(({ edit }) => {
         if (!active) return;
-        setSaved(edit);
-        setValue(edit.value);
+        const content = toEditor(edit);
+        setSaved(content);
+        setValue(content.value);
       })
       .catch((error) => active && setError(error.message))
       .finally(() => active && setBusy(false));
@@ -74,11 +46,17 @@ const GitFileViewer = ({ file, request, close, changed, setViewerBusy, setDirty 
     setViewerBusy(true);
     setError("");
     try {
-      const { edit } = await request({ action, path: file, value, token: saved?.token });
+      const { edit } = await request({
+        action,
+        path: file,
+        value: saved?.crlf ? value.replaceAll("\n", "\r\n") : value,
+        token: saved?.token,
+      });
       if (action === "deleteBrowserFile") close();
       else {
-        setValue(edit.value);
-        if (action !== "formatBrowserFile") setSaved(edit);
+        const content = toEditor(edit);
+        setValue(content.value);
+        if (action !== "formatBrowserFile") setSaved(content);
       }
       if (action === "saveBrowserFile" || action === "deleteBrowserFile") changed();
     } catch (error) {
@@ -170,24 +148,15 @@ const GitFileViewer = ({ file, request, close, changed, setViewerBusy, setDirty 
         </p>
       )}
       {saved && (
-        <div className="min-h-0 flex-1 overflow-auto [&_.CodeMirror]:text-xs">
-          <CodeMirror
+        <div className="min-h-0 flex-1">
+          <CodeEditor
             value={value}
-            lazyLoadMode={false}
-            options={{
-              theme: "monokai",
-              mode: modes[file.split(".").pop().toLowerCase()] || "text/plain",
-              lineNumbers: true,
-              tabSize: 2,
-              readOnly: busy,
-              screenReaderLabel: `Edit ${file}`,
-            }}
-            onChange={(editor) => setValue(editor.getValue())}
-            onKeyDown={(editor, event) => {
-              if ((event.ctrlKey || event.metaKey) && event.key === "s") {
-                event.preventDefault();
-                if (value !== saved.value) run("saveBrowserFile");
-              }
+            path={file}
+            readOnly={busy}
+            ariaLabel={`Edit ${file}`}
+            onChange={setValue}
+            onSave={() => {
+              if (value !== saved.value) run("saveBrowserFile");
             }}
           />
         </div>
